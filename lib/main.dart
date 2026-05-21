@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'core/supabase_config.dart';
 import 'activity/maps_activity.dart';
-import 'package:flutter/services.dart';
 
 //funzione di ingresso dell'applicazione
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  //inizializza Supabase tramite la classe esterna su database.dart
+  await SupabaseConfig.initialize();
+
+  //avvia l'applicazione
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: MyApp()));
 }
 
