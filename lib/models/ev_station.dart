@@ -1,0 +1,101 @@
+//modello per le colonnine di ricarica delle macchine elettriche
+
+//classe che rappresenta un connettore di ricarica per auto elettriche
+class EvConnector {
+  final String? tipo;
+  final double? potenzaKw;
+  final String? corrente;
+  final String? stato;
+  final int? quantita;
+
+  //costruttore della classe (modo standard,per creare un oggetto da zero)
+  const EvConnector({
+    this.tipo,
+    this.potenzaKw,
+    this.corrente,
+    this.stato,
+    this.quantita,
+  });
+
+  //factory per creare un oggetto EvConnector a partire da una mappa di dati (serializzazione)
+  factory EvConnector.fromMap(Map<String, dynamic> map) {
+    //restituisco un oggetto EvConnector creato a partire dai dati presenti nella mappa
+    return EvConnector(
+      tipo: map['tipo'] as String?,
+      potenzaKw: map['potenza'] != null
+          ? (map['potenza'] as num).toDouble()
+          : null,
+      corrente: map['corrente'] as String?,
+      stato: map['stato'] as String?,
+      quantita: map['quantita'] as int?,
+    );
+  }
+}
+
+//classe che rappresenta una stazione di ricarica per auto elettriche
+class EvStation {
+  final int ocmId;
+  final String? nome;
+  final String? indirizzo;
+  final String? comune;
+  final String? provincia;
+  final double latitudine;
+  final double longitudine;
+  final String? operatoreNome;
+  final int? numPunti;
+  final String? stato;
+  final List<EvConnector> connettori;
+
+  //costruttore della classe (modo standard,per creare un oggetto da zero)
+  const EvStation({
+    required this.ocmId,
+    this.nome,
+    this.indirizzo,
+    this.comune,
+    this.provincia,
+    required this.latitudine,
+    required this.longitudine,
+    this.operatoreNome,
+    this.numPunti,
+    this.stato,
+    this.connettori = const [],
+  });
+
+  //factory per creare un oggetto EvStation a partire da una mappa di dati (serializzazione)
+  factory EvStation.fromMap(Map<String, dynamic> map) {
+    final rawConnettori =
+        map['connettori']; //estraggo i dati dei connettori dalla mappa
+    //creo una lista di oggetti EvConnector a partire dai dati dei connettori presenti nella mappa, se ci sono
+    final List<EvConnector> connettoriList = rawConnettori != null
+        ? (rawConnettori as List<dynamic>)
+              .map((c) => EvConnector.fromMap(c as Map<String, dynamic>))
+              .toList()
+        : [];
+
+    //restituisco un oggetto EvStation creato a partire dai dati presenti nella mappa
+    return EvStation(
+      ocmId: map['ocm_id'] as int,
+      nome: map['nome'] as String?,
+      indirizzo: map['indirizzo'] as String?,
+      comune: map['comune'] as String?,
+      provincia: map['provincia'] as String?,
+      latitudine: (map['latitudine'] as num).toDouble(),
+      longitudine: (map['longitudine'] as num).toDouble(),
+      operatoreNome: map['operatore_nome'] as String?,
+      numPunti: map['num_punti'] as int?,
+      stato: map['stato'] as String?,
+      connettori: connettoriList,
+    );
+  }
+
+  //metodo per ottenere la potenza massima tra i connettori disponibili nella stazione
+  double? get maxPotenzaKw {
+    if (connettori.isEmpty)
+      return null; //se non ci sono connettori, restituisco null
+    //creo una lista delle potenze dei connettori che hanno una potenza definita
+    final powers = connettori
+        .where((c) => c.potenzaKw != null)
+        .map((c) => c.potenzaKw!);
+    return powers.isEmpty ? null : powers.reduce((a, b) => a > b ? a : b);
+  }
+}
