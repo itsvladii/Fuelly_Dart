@@ -5,6 +5,7 @@ class StationCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String price;
+  final String? secondaryPrice;
   final Color color;
   final Color accentColor;
   final String? logoAsset;
@@ -14,6 +15,7 @@ class StationCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.price,
+    this.secondaryPrice,
     required this.color,
     required this.accentColor,
     this.logoAsset,
@@ -60,37 +62,55 @@ class StationCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    price,
-                    style: TextStyle(
-                      fontFamily: 'Chakra Petch',
-                      color: accentColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          price,
+                          overflow: TextOverflow.visible,
+                          style: TextStyle(
+                            fontFamily: 'Chakra Petch',
+                            color: accentColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          secondaryPrice ?? '',
+                          overflow: TextOverflow.visible,
+                          style: TextStyle(
+                            fontFamily: 'Chakra Petch',
+                            color: accentColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            if (logoAsset != null) ...[
-              const SizedBox(width: 16),
-              SizedBox(
-                width: 100,
-                height: 100,
-                child: logoAsset!.toLowerCase().endsWith('.svg')
-                    ? SvgPicture.asset(
-                        logoAsset!,
-                        fit: BoxFit.contain,
-                        placeholderBuilder: (context) => Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white10,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 100,
+              height: 100,
+              child: logoAsset!.toLowerCase().endsWith('.svg')
+                  ? SvgPicture.asset(
+                      logoAsset!,
+                      fit: BoxFit.contain,
+                      placeholderBuilder: (context) => Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white10,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      )
-                    : Image.asset(logoAsset!, fit: BoxFit.contain),
-              ),
-            ],
+                      ),
+                    )
+                  : Image.asset(logoAsset!, fit: BoxFit.contain),
+            ),
           ],
         ),
       ),

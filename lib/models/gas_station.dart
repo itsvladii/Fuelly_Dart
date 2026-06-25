@@ -85,6 +85,6 @@ class GasStation {
     if (name.contains('beyfin')) return 'assets/logos/gas/logo_beyfin.svg';
     if (name.contains('retitalia'))
       return 'assets/logos/gas/logo_retitalia.png';
-    return null;
+    return 'assets/logos/gas/generic_logo_fuel.svg';
   }
 }

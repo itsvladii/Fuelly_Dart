@@ -36,6 +36,8 @@ class _MapsActivityState extends State<MapsActivity> {
   GoogleMapController? _mapController; //controller della mappa
   GasStation? _selectedGasStation; //benzinaio selezionato
   EvStation? _selectedEvStation; //colonnina di ricarica EV selezionata
+  bool _showGas = true; //mostra i marker dei benzinai
+  bool _showEv = true; //mostra i marker delle colonnine EV
 
   //funzione di inizializzazione dello stato
   @override
@@ -84,48 +86,71 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione privata che costruisce i marker per i benzinai e le colonnine di ricarica EV
   void _buildMarkers() {
     _markers.clear(); //pulisco eventuali marker gia presenti
-
-    //ciclo per ogni benzinaio presente nella lista
-    for (final station in widget.gasStations) {
-      //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
-      _markers.add(
-        Marker(
-          markerId: MarkerId(
-            'gas_${station.idImpianto}',
-          ), //id del marker (gas_idBenzinaio)
-          position: LatLng(
-            station.latitudine,
-            station.longitudine,
-          ), //coordinate del marker
-          icon: _fuelIcon, //icona del marker
-          onTap: () => _selectGasStation(
-            station,
-          ), //azione da eseguire quando il marker viene cliccato
-        ),
-      );
+    //se il filtro per i benzinai è attivo, aggiungo i relativi marker
+    if (_showGas) {
+      for (final station in widget.gasStations) {
+        //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
+        _markers.add(
+          Marker(
+            markerId: MarkerId(
+              'gas_${station.idImpianto}',
+            ), //id del marker (gas_idBenzinaio)
+            position: LatLng(
+              station.latitudine,
+              station.longitudine,
+            ), //coordinate del marker
+            icon: _fuelIcon, //icona del marker
+            onTap: () => _selectGasStation(
+              station,
+            ), //azione da eseguire quando il marker viene cliccato
+          ),
+        );
+      }
     }
 
-    //ciclo per ogni colonnina di ricarica EV presente nella lista
-    for (final station in widget.evStations) {
-      //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
-      _markers.add(
-        Marker(
-          markerId: MarkerId(
-            'ev_${station.ocmId}',
-          ), //id del marker (ev_idColonna)
-          position: LatLng(
-            station.latitudine,
-            station.longitudine,
-          ), //coordinate del marker
-          icon: _evIcon, //icona del marker
-          onTap: () => _selectEvStation(
-            station,
-          ), //azione da eseguire quando il marker viene cliccato
-        ),
-      );
+    //se il filtro per le colonnine EV è attivo, aggiungo i relativi marker
+    if (_showEv) {
+      for (final station in widget.evStations) {
+        //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
+        _markers.add(
+          Marker(
+            markerId: MarkerId(
+              'ev_${station.ocmId}',
+            ), //id del marker (ev_idColonna)
+            position: LatLng(
+              station.latitudine,
+              station.longitudine,
+            ), //coordinate del marker
+            icon: _evIcon, //icona del marker
+            onTap: () => _selectEvStation(
+              station,
+            ), //azione da eseguire quando il marker viene cliccato
+          ),
+        );
+      }
     }
 
     setState(() {}); //aggiorno lo stato della pagina
+  }
+
+  //funzione privata utilizzato per filtrare i marker che non sono dei benzinai
+  void _toggleShowGas() {
+    setState(() {
+      _showGas = !_showGas; //cambio lo stato del filtro per i benzinai
+      // pulisco eventuale selezione tra i tipi
+      if (!_showGas && _selectedGasStation != null) _selectedGasStation = null;
+      _buildMarkers();
+    });
+  }
+
+  //funzione privata utilizzato per filtrare i marker che non sono delle colonnine elettriche
+  void _toggleShowEv() {
+    setState(() {
+      _showEv = !_showEv; //cambio lo stato del filtro per le colonnine EV
+      // pulisco eventuale selezione tra i tipi
+      if (!_showEv && _selectedEvStation != null) _selectedEvStation = null;
+      _buildMarkers();
+    });
   }
 
   //funzione privata che "seleziona" un benzinaio
@@ -187,6 +212,50 @@ class _MapsActivityState extends State<MapsActivity> {
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
           ),
+          // pulsanti di filtro in alto a destra
+          Positioned(
+            top: 60,
+            right: 16,
+            child: Row(
+              children: [
+                Container(
+                  //pulsante di filtraggio dei benzinai
+                  decoration: BoxDecoration(
+                    color: _showGas
+                        ? Color(0xFF092E23)
+                        : const Color.fromARGB(103, 9, 46, 35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.local_gas_station, //icona dentro il pulsante
+                      color: _showGas ? Color(0xFFE0FF1A) : Colors.white70,
+                    ),
+                    onPressed: _toggleShowGas, //azione da eseguire al click
+                    tooltip: 'Filtra benzinai',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  //pulsante di filtraggio delle colonnine elettriche
+                  decoration: BoxDecoration(
+                    color: _showEv
+                        ? Color(0xFF0B101E)
+                        : Color.fromARGB(103, 11, 16, 30),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.bolt, //icona dentro il pulsante
+                      color: _showEv ? Color(0xFF00FFCC) : Colors.white70,
+                    ),
+                    onPressed: _toggleShowEv, //azione da eseguire al click
+                    tooltip: 'Filtra colonnine EV',
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (_selectedGasStation != null || _selectedEvStation != null)
             //se ho selezionato un marker, creo un widget Allign con un children che è la card
             Align(
@@ -214,7 +283,12 @@ class _MapsActivityState extends State<MapsActivity> {
         title: station.bandiera ?? 'Stazione', //il titolo della card
         subtitle:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}', //il "sottotitolo" della card (indirizzo e comune)
-        price: station.bestPriceLabel, //il prezzo più "economico"
+        price: station.prezzoBenzina != null
+            ? 'Benzina:${station.prezzoBenzina!.toStringAsFixed(3)}€'
+            : 'Benzina:N/D',
+        secondaryPrice: station.prezzoDiesel != null
+            ? 'Diesel:${station.prezzoDiesel!.toStringAsFixed(3)}€'
+            : 'Diesel:N/D',
         color: const Color(0xFF092E23), //il colore dello sfondo della card
         accentColor: const Color(
           0xFFE0FF1A,

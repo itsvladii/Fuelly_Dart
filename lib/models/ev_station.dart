@@ -103,8 +103,7 @@ class EvStation {
     final name = operatoreNome?.toLowerCase();
     if (name == null) return null;
     if (name.contains('enel')) return 'assets/logos/ev/logo_enelx.png';
-
     if (name.contains('tesla')) return 'assets/logos/ev/logo_tesla.png';
-    return null;
+    return 'assets/logos/gas/generic_logo_ev.svg';
   }
 }
