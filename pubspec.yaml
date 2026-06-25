@@ -37,6 +37,7 @@ dependencies:
   google_maps_flutter: ^2.17.0
   supabase_flutter: ^2.12.4
   geolocator: ^14.0.2
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,8 @@ flutter:
     - assets/map_style.json
     - assets/markers/ic_fuel_marker.png
     - assets/markers/ic_ev_marker.png
+    - assets/logos/gas/
+    - assets/logos/ev/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

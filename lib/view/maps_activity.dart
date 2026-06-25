@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../models/ev_station.dart';
 import '../models/gas_station.dart';
+import 'station_card.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -209,7 +210,7 @@ class _MapsActivityState extends State<MapsActivity> {
       final station =
           _selectedGasStation!; //benzinaio selezionato (il punto esclamativo indica è sicuramente non nullo)
       //return con il widget della card, con:
-      return _StationCard(
+      return StationCard(
         title: station.bandiera ?? 'Stazione', //il titolo della card
         subtitle:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}', //il "sottotitolo" della card (indirizzo e comune)
@@ -218,110 +219,21 @@ class _MapsActivityState extends State<MapsActivity> {
         accentColor: const Color(
           0xFFE0FF1A,
         ), //il colore "secondario" della card
+        logoAsset: station.logoAsset,
       );
     }
 
     //se non ho selezionato un benzinaio, sarà allora una colonnina elettrica,
     //quindi creo una card con le stesse caratteristiche ma con dati differenti
     final station = _selectedEvStation!;
-    return _StationCard(
+    return StationCard(
       title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
       subtitle:
           '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
       price: station.numPunti != null ? '${station.numPunti} prese' : 'N/D',
       color: const Color(0xFF0B101E),
       accentColor: const Color(0xFF00FFCC),
-    );
-  }
-}
-
-/*TODO:probabilmente andrebbe migrato in un file dart separato 
-visto che viene usato in piu contesti differenti?*/
-
-//classe che gestisce il widget della card
-class _StationCard extends StatelessWidget {
-  final String title; //titolo della card (bandiera della stazione)
-  final String
-  subtitle; //"sottotitolo" della card (info secondarie come indirizzo e comune)
-  final String
-  price; //prezzo (FIXME:andrebbe cambiato da prezzo singolo piu conveniente al prezzo del diesel e benzina)
-  final Color color; //colore dello sfondo della card
-  final Color accentColor; //colore "secondario" della card
-
-  //costruttore della classe
-  const _StationCard({
-    required this.title,
-    required this.subtitle,
-    required this.price,
-    required this.color,
-    required this.accentColor,
-  });
-
-  //METODO PRINCIPALE DI COSTRUZIONE DELL'WIDGET
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      //la card è un componente che si basa su Material UI
-      borderRadius: BorderRadius.circular(24), //raggio della card
-      elevation: 12, //"altezza" della card rispetto al padre
-      color: color, //colore dello sfondo della card
-      child: Container(
-        //container che contiene la card
-        width: double
-            .infinity, //larghezza della card (infinity indica che può occupare la larghezza massima che il padre gli permette)
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 20,
-        ), //padding della card (simmetrico)
-        child: Column(
-          //widget Colonna (asse principale: verticale, asse secondario (cross):orrizontale)
-          mainAxisSize: MainAxisSize
-              .min, //spazio occupato nell'asse verticale della card (min vuol'dire che è alto quanto la somma delle altezze delle figlie di Column)
-          crossAxisAlignment: CrossAxisAlignment
-              .start, //dove i figli vengono posizionati rispetto all'asse orrizontale (start indica che inizia da sinistra, verso destra)
-          children: [
-            Text(
-              //titolo della card
-              title,
-              style: TextStyle(
-                //stile testo
-                fontFamily: 'Chakra Petch', //font
-                color: accentColor, //colore
-                fontSize: 20, //dimensione del testo
-                fontWeight: FontWeight.bold, //"peso" del font (bold o meno)
-                fontStyle: FontStyle.italic, //stile del font (corsivo o meno)
-              ),
-            ),
-            const SizedBox(
-              height: 8,
-            ), //spazio tra il titolo e il sottotitolo (box di altezza 8px)
-            Text(
-              //sottotitolo della card
-              subtitle,
-              style: const TextStyle(
-                //stile del sottotitolo
-                fontFamily: 'Chakra Petch', //font
-                color: Colors.white70, //colore
-                fontSize: 14, //dimensione
-              ),
-            ),
-            const SizedBox(
-              height: 16,
-            ), //spazio tra il sottotitolo e il costo (box di altezza 16px)
-            Text(
-              //costo della stazione
-              price,
-              style: TextStyle(
-                //stile testo
-                fontFamily: 'Chakra Petch', //font
-                color: accentColor, //colore
-                fontSize: 16, //dimensione
-                fontWeight: FontWeight.w600, //"peso" del font
-              ),
-            ),
-          ],
-        ),
-      ),
+      logoAsset: station.logoAsset,
     );
   }
 }

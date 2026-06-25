@@ -72,4 +72,19 @@ class GasStation {
     }
     return 'Prezzi non disponibili';
   }
+
+  String? get logoAsset {
+    final name = bandiera?.toLowerCase();
+    if (name == null) return null;
+    if (name.contains('q8')) return 'assets/logos/gas/logo_q8.png';
+    if (name.contains('esso')) return 'assets/logos/gas/logo_esso.svg';
+    if (name.contains('agip')) return 'assets/logos/gas/logo_agipeni.svg';
+    if (name.contains('ip')) return 'assets/logos/gas/logo_ip.png';
+    if (name.contains('shell')) return 'assets/logos/gas/logo_shell.svg';
+    if (name.contains('tamoil')) return 'assets/logos/gas/logo_tamoil.svg';
+    if (name.contains('beyfin')) return 'assets/logos/gas/logo_beyfin.svg';
+    if (name.contains('retitalia'))
+      return 'assets/logos/gas/logo_retitalia.png';
+    return null;
+  }
 }
