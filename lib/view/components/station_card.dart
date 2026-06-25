@@ -24,25 +24,30 @@ class StationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      borderRadius: BorderRadius.circular(24),
-      elevation: 12,
-      color: color,
+      borderRadius: BorderRadius.circular(24), //raggio degli angoli della card
+      elevation: 12, //profondità della card
+      color: color, //colore di sfondo della card
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(24),
-        ),
+        width: double
+            .infinity, //larghezza della card (infinity indica la larghezza massima consentita dal widget padre)
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 20,
+        ), //padding della card (simmetrico in verticale e orizzontale)
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment
+              .start, //allineamento verticale dei figli (start indica che parte da sinistra verso destra)
           children: [
             Expanded(
+              //widget che occupa tutto lo spazio rimanente lungo l'asse orrizontale
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize
+                    .min, //altezza massima della colonna (min indica che sarà tanto alto quanto la somma delle altezze dei suoi figli)
+                crossAxisAlignment: CrossAxisAlignment
+                    .start, //allineamento orrizontale dei figli
                 children: [
                   Text(
+                    //titolo della card
                     title,
                     style: TextStyle(
                       fontFamily: 'Chakra Petch',
@@ -52,8 +57,11 @@ class StationCard extends StatelessWidget {
                       fontStyle: FontStyle.italic,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(
+                    height: 8,
+                  ), //spazio tra il titolo e il sottotitolo
                   Text(
+                    //sottotitolo della card
                     subtitle,
                     style: const TextStyle(
                       fontFamily: 'Chakra Petch',
@@ -61,12 +69,14 @@ class StationCard extends StatelessWidget {
                       fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(
+                    height: 16,
+                  ), //spazio tra il sottotitolo e i prezzi
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          price,
+                          price, //prezzo primario della card
                           overflow: TextOverflow.visible,
                           style: TextStyle(
                             fontFamily: 'Chakra Petch',
@@ -79,6 +89,7 @@ class StationCard extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
+                          //prezzo secondario della card
                           secondaryPrice ?? '',
                           overflow: TextOverflow.visible,
                           style: TextStyle(
@@ -94,14 +105,18 @@ class StationCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 16), //spazio tra il titolo e il logo
             SizedBox(
               width: 100,
               height: 100,
-              child: logoAsset!.toLowerCase().endsWith('.svg')
+              child:
+                  logoAsset!.toLowerCase().endsWith(
+                    '.svg',
+                  ) //se il logo è SVG, uso SvgPicture altrimenti Image
                   ? SvgPicture.asset(
                       logoAsset!,
                       fit: BoxFit.contain,
+                      //costruttore del placeholder durante il caricamento del logo
                       placeholderBuilder: (context) => Container(
                         decoration: BoxDecoration(
                           color: Colors.white10,

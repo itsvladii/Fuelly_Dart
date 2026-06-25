@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../models/ev_station.dart';
 import '../models/gas_station.dart';
-import 'station_card.dart';
+import 'components/station_card.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -186,6 +186,7 @@ class _MapsActivityState extends State<MapsActivity> {
     _mapController = controller; //salvo il controller della mappa
     //se lo stile della mappa è presente, lo applico alla mappa
     if (_mapStyle != null) {
+      //TODO:da cambiare il metodo in quanto deprecato
       controller.setMapStyle(_mapStyle);
     }
   }

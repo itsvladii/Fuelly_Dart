@@ -73,8 +73,9 @@ class GasStation {
     return 'Prezzi non disponibili';
   }
 
+  //metodo per ottenere il logo relativo alla bandiera del benzinaio
   String? get logoAsset {
-    final name = bandiera?.toLowerCase();
+    final name = bandiera?.toLowerCase(); //nome della bandiera in minuscolo
     if (name == null) return null;
     if (name.contains('q8')) return 'assets/logos/gas/logo_q8.png';
     if (name.contains('esso')) return 'assets/logos/gas/logo_esso.svg';
@@ -85,6 +86,6 @@ class GasStation {
     if (name.contains('beyfin')) return 'assets/logos/gas/logo_beyfin.svg';
     if (name.contains('retitalia'))
       return 'assets/logos/gas/logo_retitalia.png';
-    return 'assets/logos/gas/generic_logo_fuel.svg';
+    return 'assets/logos/gas/generic_logo_fuel.svg'; //se non ho l'asset, mostro un asset generico
   }
 }

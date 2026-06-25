@@ -99,11 +99,13 @@ class EvStation {
     return powers.isEmpty ? null : powers.reduce((a, b) => a > b ? a : b);
   }
 
+  //metodo per ottenere il logo relativo al operatore della stazione di ricarica
   String? get logoAsset {
-    final name = operatoreNome?.toLowerCase();
-    if (name == null) return null;
+    final name = operatoreNome
+        ?.toLowerCase(); //nome dell'operatore in minuscolo
+    if (name == null) return null; //se il nome è nullo, restituisco null
     if (name.contains('enel')) return 'assets/logos/ev/logo_enelx.png';
     if (name.contains('tesla')) return 'assets/logos/ev/logo_tesla.png';
-    return 'assets/logos/gas/generic_logo_ev.svg';
+    return 'assets/logos/gas/generic_logo_ev.svg'; //se non ho l'asset, mostro un asset generico
   }
 }
