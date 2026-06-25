@@ -8,7 +8,7 @@ import 'models/gas_station.dart';
 import 'models/ev_station.dart';
 import 'view/maps_activity.dart';
 
-//funzione di ingresso dell'applicazione
+//funzione di ingresso dell'applicazione (main)
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -24,7 +24,7 @@ class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  State<MyApp> createState() => _MyAppState(); //imposta lo stato della classe
 }
 
 //stato della "activity" principale, che gestisce la logica di caricamento dei dati e navigazione
@@ -36,16 +36,16 @@ class _MyAppState extends State<MyApp> {
   LatLng _userLocation = const LatLng(
     43.5942000,
     13.5033700,
-  ); // fallback in caso di errore di localizzazione
+  ); // fallback in caso di errore di localizzazione (coordinate di Ancona)
 
   //metodo di inizializzazione dello stato, che viene chiamato quando la schermata viene creata
   @override
   void initState() {
     super.initState();
-    _fetchStationsData();
+    _fetchStationsData(); //richiama il metodo per caricare i dati dei benzinai e colonnine di ricarica
   }
 
-  //metodo per caricare i dati dei benzinai
+  //metodo privato asincrono per caricare i dati dei benzinai e delle colonnine di ricarica
   Future<void> _fetchStationsData() async {
     try {
       //ottieni la posizione dell'utente, tramite il metodo _determinePosition
@@ -55,7 +55,7 @@ class _MyAppState extends State<MyApp> {
       final gasRepo = GasStationRepository();
       final evRepo = EvStationRepository();
 
-      //dai repo, richiamo i loro metodi di fetching al DB per ottenere i benzinai/colonnine vicine alla posizione dell'utente
+      //dai repository, richiamo i loro metodi di fetching al DB per ottenere i benzinai/colonnine vicine alla posizione dell'utente
       final results = await Future.wait([
         gasRepo.fetchGasStationsNearby(
           lat: position.latitude,
@@ -72,8 +72,7 @@ class _MyAppState extends State<MyApp> {
       _evStations = results[1] as List<EvStation>;
       _userLocation = LatLng(position.latitude, position.longitude);
 
-      // Dopo 3 secondi, naviga a MapsActivity
-      await Future.delayed(const Duration(seconds: 3));
+      //se il widget è ancora attivo, passiamo alla schermata definita su maps_activity.dart
       if (mounted) {
         Navigator.pushReplacement(
           context,
@@ -91,8 +90,7 @@ class _MyAppState extends State<MyApp> {
       setState(() {
         _errorMessage = 'Errore: $e';
       });
-      // Anche in caso di errore, naviga dopo 3 secondi
-      await Future.delayed(const Duration(seconds: 3));
+      //anche in caso di errore, passa alla schermata definita su maps_activity.dart
       if (mounted) {
         Navigator.pushReplacement(
           context,
