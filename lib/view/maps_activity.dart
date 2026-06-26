@@ -4,6 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../models/ev_station.dart';
 import '../models/gas_station.dart';
 import 'components/station_card.dart';
+import 'components/bottom_navbar.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -38,6 +39,8 @@ class _MapsActivityState extends State<MapsActivity> {
   EvStation? _selectedEvStation; //colonnina di ricarica EV selezionata
   bool _showGas = true; //mostra i marker dei benzinai
   bool _showEv = true; //mostra i marker delle colonnine EV
+  NavSection _selectedSection =
+      NavSection.mappa; //sezione attualmente selezionata nella bottom nav bar
 
   //funzione di inizializzazione dello stato
   @override
@@ -191,9 +194,37 @@ class _MapsActivityState extends State<MapsActivity> {
     }
   }
 
+  //funzione asincrona privata che sposta la camera della mappa alla posizone dell'utente
+  Future<void> _goToUserLocation() async {
+    if (_mapController == null) return;
+
+    await _mapController!.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: widget.userLocation, zoom: 15.0),
+      ),
+    );
+  }
+
   //METODO PRINCIPALE DI COSTRUZIONE DEL WIDGET
   @override
   Widget build(BuildContext context) {
+    //forzatura della status bar di Android a rimanere in light mode
+    //(con lo stile custom della mappa non si leggeva nulla)
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor:
+            Colors.transparent, //status bar trasparente (solo in Android)
+        statusBarIconBrightness:
+            Brightness.light, //icone in light mode (solo in Android)
+        statusBarBrightness:
+            Brightness.dark, //status bar in dark mode (solo in iOS)
+      ),
+    );
+
+    //true se è selezionato un benzinaio o una colonnina EV (card visibile)
+    final bool hasSelection =
+        _selectedGasStation != null || _selectedEvStation != null;
+
     return Scaffold(
       body: Stack(
         //widget usato per "sovrapporre" piu widget uno sopra l'altro
@@ -202,6 +233,7 @@ class _MapsActivityState extends State<MapsActivity> {
             //widget della mappa di Google Maps
             onMapCreated:
                 _onMapCreated, //azione dda effettuare a mappa caricata
+            //(_) indica che non passiamo nulla alla funzione (funzione anonima)
             onTap: (_) =>
                 _clearSelection(), //azione da effetuare a mappa cliccata
             initialCameraPosition: CameraPosition(
@@ -219,45 +251,55 @@ class _MapsActivityState extends State<MapsActivity> {
             right: 16,
             child: Row(
               children: [
-                Container(
-                  //pulsante di filtraggio dei benzinai
-                  decoration: BoxDecoration(
-                    color: _showGas
-                        ? Color(0xFF092E23)
-                        : const Color.fromARGB(103, 9, 46, 35),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.local_gas_station, //icona dentro il pulsante
-                      color: _showGas ? Color(0xFFE0FF1A) : Colors.white70,
-                    ),
-                    onPressed: _toggleShowGas, //azione da eseguire al click
-                    tooltip: 'Filtra benzinai',
+                FloatingActionButton(
+                  heroTag: 'filter_gas',
+                  backgroundColor: _showGas
+                      ? const Color(0xFF092E23)
+                      : Colors.black54,
+                  onPressed: _toggleShowGas,
+                  tooltip: 'Filtra benzinai',
+                  child: Icon(
+                    Icons.local_gas_station,
+                    color: _showGas ? const Color(0xFFE0FF1A) : Colors.white70,
+                    size: 30,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  //pulsante di filtraggio delle colonnine elettriche
-                  decoration: BoxDecoration(
-                    color: _showEv
-                        ? Color(0xFF0B101E)
-                        : Color.fromARGB(103, 11, 16, 30),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.bolt, //icona dentro il pulsante
-                      color: _showEv ? Color(0xFF00FFCC) : Colors.white70,
-                    ),
-                    onPressed: _toggleShowEv, //azione da eseguire al click
-                    tooltip: 'Filtra colonnine EV',
+                const SizedBox(width: 12),
+                FloatingActionButton(
+                  heroTag: 'filter_ev',
+                  backgroundColor: _showEv
+                      ? const Color(0xFF0B101E)
+                      : Colors.black54,
+                  onPressed: _toggleShowEv,
+                  tooltip: 'Filtra colonnine EV',
+                  child: Icon(
+                    Icons.bolt,
+                    color: _showEv ? const Color(0xFF00FFCC) : Colors.white70,
+                    size: 30,
                   ),
                 ),
               ],
             ),
           ),
-          if (_selectedGasStation != null || _selectedEvStation != null)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            bottom: hasSelection
+                ? 200 // con la card aperta, la nav bar è "scomparsa" quindi basta lo spazio per la card
+                : 106, // a riposo, la nav bar è visibile, lascio lo spazio per non sovrapporla
+            right: 16,
+            child: FloatingActionButton(
+              heroTag: 'goto_user',
+              backgroundColor: Colors.blue,
+              onPressed: _goToUserLocation,
+              tooltip: 'Vai a posizione utente',
+              child: const Icon(
+                Icons.my_location,
+                color: Color.fromARGB(255, 255, 255, 255),
+              ),
+            ),
+          ),
+          if (hasSelection)
             //se ho selezionato un marker, creo un widget Allign con un children che è la card
             Align(
               alignment: Alignment.bottomCenter, //allineato in basso al centro
@@ -268,6 +310,23 @@ class _MapsActivityState extends State<MapsActivity> {
                 child: _buildSelectedCard(), //widget della card
               ),
             ),
+          // bottom navigation bar: quando è aperta una card "scompare" sotto il
+          // bordo dello schermo, quando la card si chiude torna a salire su
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            left: 16,
+            right: 16,
+            bottom: hasSelection ? -120 : 16,
+            child: BottomNavBar(
+              selected: _selectedSection,
+              onSectionSelected: (section) {
+                setState(() => _selectedSection = section);
+                //TODO: qui andrà gestita la navigazione vera e propria verso
+                //le altre schermate (Salvati, Cerca, Profilo) quando saranno pronte
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -285,11 +344,11 @@ class _MapsActivityState extends State<MapsActivity> {
         subtitle:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}', //il "sottotitolo" della card (indirizzo e comune)
         price: station.prezzoBenzina != null
-            ? 'Benzina:${station.prezzoBenzina!.toStringAsFixed(3)}€'
-            : 'Benzina:N/D',
+            ? 'B: ${station.prezzoBenzina!.toStringAsFixed(3)}€'
+            : 'B:N/D',
         secondaryPrice: station.prezzoDiesel != null
-            ? 'Diesel:${station.prezzoDiesel!.toStringAsFixed(3)}€'
-            : 'Diesel:N/D',
+            ? 'D: ${station.prezzoDiesel!.toStringAsFixed(3)}€'
+            : 'D:N/D',
         color: const Color(0xFF092E23), //il colore dello sfondo della card
         accentColor: const Color(
           0xFFE0FF1A,

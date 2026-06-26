@@ -60,13 +60,19 @@ class StationCard extends StatelessWidget {
                   const SizedBox(
                     height: 8,
                   ), //spazio tra il titolo e il sottotitolo
-                  Text(
-                    //sottotitolo della card
-                    subtitle,
-                    style: const TextStyle(
-                      fontFamily: 'Chakra Petch',
-                      color: Colors.white70,
-                      fontSize: 14,
+                  //box con vincoli di dimensione (per eventuali indirizzi chilometrici)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 60),
+                    child: Text(
+                      //sottotitolo della card
+                      subtitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.clip,
+                      style: const TextStyle(
+                        fontFamily: 'Chakra Petch',
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                   const SizedBox(
@@ -77,25 +83,26 @@ class StationCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           price, //prezzo primario della card
-                          overflow: TextOverflow.visible,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
                           style: TextStyle(
                             fontFamily: 'Chakra Petch',
                             color: accentColor,
-                            fontSize: 13,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           //prezzo secondario della card
                           secondaryPrice ?? '',
-                          overflow: TextOverflow.visible,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
                           style: TextStyle(
                             fontFamily: 'Chakra Petch',
                             color: accentColor,
-                            fontSize: 13,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -115,7 +122,7 @@ class StationCard extends StatelessWidget {
                   ) //se il logo è SVG, uso SvgPicture altrimenti Image
                   ? SvgPicture.asset(
                       logoAsset!,
-                      fit: BoxFit.contain,
+                      fit: BoxFit.scaleDown,
                       //costruttore del placeholder durante il caricamento del logo
                       placeholderBuilder: (context) => Container(
                         decoration: BoxDecoration(
