@@ -56,6 +56,11 @@ class _MapsActivityState extends State<MapsActivity> {
   final EvStationRepository _evRepo =
       EvStationRepository(); // Repository per le colonnine EV
 
+  bool _showSearchAreaButton =
+      false; //booleano per mostrare il pulsante "cerca in questa area"
+  LatLng? _currentCameraCenter; //coordinate della posizione della camera
+  bool _isFirstLoad = true;
+
   //METODO DI INIZIALIZZAZIONE DEL STATO
 
   //funzione di inizializzazione dello stato
@@ -229,6 +234,41 @@ class _MapsActivityState extends State<MapsActivity> {
     }
   }
 
+  //funzione privata asincrona per la ricerca data la posizone della camera della mappa
+  Future<void> _searchInCurrentArea() async {
+    if (_currentCameraCenter == null)
+      return; //se non è settato il centro della camera, finisco qui
+
+    setState(() {
+      _isSearching = true;
+      _showSearchAreaButton = false; //nascondi subito il pulsante
+    });
+
+    try {
+      //latitudine e longitudine della posizione della camera
+      final lat = _currentCameraCenter!.latitude;
+      final lon = _currentCameraCenter!.longitude;
+
+      //scarico i benzinai/colonnine vicine alla posizione della camera
+      final newGas = await _gasRepo.fetchGasStationsNearby(lat: lat, lon: lon);
+      final newEv = await _evRepo.fetchEvStationsNearby(lat: lat, lon: lon);
+
+      //aggiorno lo stato e ricostruisco i marker
+      setState(() {
+        _currentGasStations = newGas;
+        _currentEvStations = newEv;
+        _clearSelection();
+      });
+      _buildMarkers();
+    } catch (e) {
+      // Potresti mostrare una snackbar di errore generico qui
+    } finally {
+      setState(() {
+        _isSearching = false;
+      });
+    }
+  }
+
   //funzione privata utilizzato per filtrare i marker che non sono dei benzinai
   void _toggleShowGas() {
     setState(() {
@@ -337,6 +377,22 @@ class _MapsActivityState extends State<MapsActivity> {
                 false, //rimossi i pulsanti di zoom default di Maps
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
+            onCameraMove: (CameraPosition position) {
+              // Aggiorna le coordinate in silenzio senza ricaricare l'interfaccia
+              _currentCameraCenter = position.target;
+            },
+            onCameraIdle: () {
+              //quando la mappa è "ferma", mostra il bottone (se non è il primo caricamento)
+              if (_isFirstLoad) {
+                _isFirstLoad = false;
+                return;
+              }
+              if (!_isSearching) {
+                setState(() {
+                  _showSearchAreaButton = true;
+                });
+              }
+            },
           ),
           Positioned(
             top: 50, // Sotto la status bar
@@ -356,10 +412,10 @@ class _MapsActivityState extends State<MapsActivity> {
               ),
               child: TextField(
                 controller: _searchController,
-                style: const TextStyle(color: Color(0xFFE0FF1A)),
+                style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'Cerca una città, indirizzo...',
-                  hintStyle: const TextStyle(color: Color(0xFFE0FF1A)),
+                  hintStyle: const TextStyle(color: Colors.white),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -420,6 +476,43 @@ class _MapsActivityState extends State<MapsActivity> {
                   ),
                 ),
               ],
+            ),
+          ),
+          AnimatedPositioned(
+            //pulsante "cerca in questa area"
+            duration: const Duration(
+              milliseconds: 250,
+            ), //durata animazione di fade-in
+            curve: Curves.easeInOut, //tipo di interpolazione dell'animazione
+            bottom: _showSearchAreaButton
+                ? (hasSelection ? 210 : 110)
+                : -60, //distanza bottom base se c'è la navbar o la card. altrimenti viene nascosta
+            left: 0,
+            right: 0,
+            child: Center(
+              child: ElevatedButton.icon(
+                //pulsante con icona
+                onPressed: _searchInCurrentArea, //azione da eseguire al click
+                style: ElevatedButton.styleFrom(
+                  //stile del pulsante
+                  backgroundColor: const Color(0xFFE0FF1A),
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    //padding del pulsante
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  elevation: 4, //elevazione del pulsante
+                ),
+                icon: const Icon(Icons.my_location, size: 20), //icona
+                label: const Text(
+                  'Cerca in questa area', //testo
+                  style: TextStyle(fontWeight: FontWeight.w600), //stile testo
+                ),
+              ),
             ),
           ),
           AnimatedPositioned(
