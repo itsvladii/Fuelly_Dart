@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geocoding/geocoding.dart';
 import '../models/ev_station.dart';
 import '../models/gas_station.dart';
+import '../models/ev_station_repository.dart';
+import '../models/gas_station_repository.dart';
 import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
 
+//FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
   final List<GasStation> gasStations; //lista di tutti i benzinai
@@ -42,12 +46,26 @@ class _MapsActivityState extends State<MapsActivity> {
   NavSection _selectedSection =
       NavSection.mappa; //sezione attualmente selezionata nella bottom nav bar
 
+  final TextEditingController _searchController =
+      TextEditingController(); //controller per la barra di ricerca
+  bool _isSearching = false; // Per mostrare un indicatore di caricamento
+  late List<GasStation> _currentGasStations; // Liste locali modificabili
+  late List<EvStation> _currentEvStations; // Liste locali modificabili
+  final GasStationRepository _gasRepo =
+      GasStationRepository(); // Repository per i benzinai
+  final EvStationRepository _evRepo =
+      EvStationRepository(); // Repository per le colonnine EV
+
+  //METODO DI INIZIALIZZAZIONE DEL STATO
+
   //funzione di inizializzazione dello stato
   @override
   void initState() {
     super.initState();
     _center = widget
         .userLocation; //coordinate del centro della mappa sono le coordinate della posizione dell'utente
+    _currentGasStations = List.from(widget.gasStations);
+    _currentEvStations = List.from(widget.evStations);
     _loadMapStyle(); //richiamo la funzione di caricamento dello stile della mappa
     _loadMarkerIcons(); //richiamo la funzione di caricamento dei marker
   }
@@ -91,21 +109,13 @@ class _MapsActivityState extends State<MapsActivity> {
     _markers.clear(); //pulisco eventuali marker gia presenti
     //se il filtro per i benzinai è attivo, aggiungo i relativi marker
     if (_showGas) {
-      for (final station in widget.gasStations) {
-        //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
+      for (final station in _currentGasStations) {
         _markers.add(
           Marker(
-            markerId: MarkerId(
-              'gas_${station.idImpianto}',
-            ), //id del marker (gas_idBenzinaio)
-            position: LatLng(
-              station.latitudine,
-              station.longitudine,
-            ), //coordinate del marker
-            icon: _fuelIcon, //icona del marker
-            onTap: () => _selectGasStation(
-              station,
-            ), //azione da eseguire quando il marker viene cliccato
+            markerId: MarkerId('gas_${station.idImpianto}'),
+            position: LatLng(station.latitudine, station.longitudine),
+            icon: _fuelIcon,
+            onTap: () => _selectGasStation(station),
           ),
         );
       }
@@ -113,27 +123,110 @@ class _MapsActivityState extends State<MapsActivity> {
 
     //se il filtro per le colonnine EV è attivo, aggiungo i relativi marker
     if (_showEv) {
-      for (final station in widget.evStations) {
-        //al set di marker nella mappa aggiungo un marker con le seguenti caratteristiche:
+      for (final station in _currentEvStations) {
         _markers.add(
           Marker(
-            markerId: MarkerId(
-              'ev_${station.ocmId}',
-            ), //id del marker (ev_idColonna)
-            position: LatLng(
-              station.latitudine,
-              station.longitudine,
-            ), //coordinate del marker
-            icon: _evIcon, //icona del marker
-            onTap: () => _selectEvStation(
-              station,
-            ), //azione da eseguire quando il marker viene cliccato
+            markerId: MarkerId('ev_${station.ocmId}'),
+            position: LatLng(station.latitudine, station.longitudine),
+            icon: _evIcon,
+            onTap: () => _selectEvStation(station),
           ),
         );
       }
     }
 
     setState(() {}); //aggiorno lo stato della pagina
+  }
+
+  //funzione privata asincrona che effettua la ricerca dato un input dalla barra di ricerca
+  Future<void> _searchPlace(String query) async {
+    if (query.isEmpty) return; //se la query è vuota, finisco qui
+
+    //chiudo la tastiera
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isSearching =
+          true; //aggiorno lo stato del widget per mostrare l'indicatore di caricamento
+    });
+
+    try {
+      List<Location> locations = await locationFromAddress(
+        query,
+      ); //ottengo tutti i luoghi con lo stesso nome indicato dalla query
+      if (locations.isNotEmpty) {
+        //se non è vuota la ricerca, prendo il primo risultato e mi ricavo le coordinate
+        final loc = locations.first;
+        final target = LatLng(loc.latitude, loc.longitude);
+
+        //sposto la camera della mappa alle coordinate del luogo
+        if (_mapController != null) {
+          await _mapController!.animateCamera(
+            CameraUpdate.newCameraPosition(
+              CameraPosition(target: target, zoom: 14.0),
+            ),
+          );
+        }
+
+        //scarico i benzinai/colonnine vicine da Supabase nel luogo ricercato
+        //TODO:da capire se effetivamente ha senso metterli qui
+        final newGas = await _gasRepo.fetchGasStationsNearby(
+          lat: loc.latitude,
+          lon: loc.longitude,
+        );
+        final newEv = await _evRepo.fetchEvStationsNearby(
+          lat: loc.latitude,
+          lon: loc.longitude,
+        );
+
+        //aggiorno lo stato e ricostruisco i marker
+        setState(() {
+          _currentGasStations = newGas;
+          _currentEvStations = newEv;
+          _clearSelection(); //chiudo eventuali card aperte
+        });
+        _buildMarkers(); //richiamo la funzione di costruzione dei marker
+      }
+    } catch (e) {
+      //nel caso in cui il luogo non venga trovato, mostro un messaggio di errore
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Luogo non trovato.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            behavior:
+                SnackBarBehavior.floating, // Rende la snackbar "fluttuante"
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(
+                30.0,
+              ), // Dà la forma a pillola
+            ),
+            // Il margin la sposta verso l'alto.
+            // bottom: 100 è calcolato in base all'altezza stimata della tua NavBar + il suo offset
+            margin: const EdgeInsets.only(bottom: 120, left: 80, right: 80),
+            backgroundColor: const Color.fromARGB(
+              200,
+              30,
+              30,
+              30,
+            ), // Un grigio scuro elegante
+            elevation: 6,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } finally {
+      setState(() {
+        _isSearching =
+            false; //alla fine, cambio isSearching per indicare che ho smesso di cercare
+      });
+    }
   }
 
   //funzione privata utilizzato per filtrare i marker che non sono dei benzinai
@@ -245,9 +338,57 @@ class _MapsActivityState extends State<MapsActivity> {
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
           ),
+          Positioned(
+            top: 50, // Sotto la status bar
+            left: 16,
+            right: 16,
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color.fromARGB(168, 0, 0, 0),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: _searchController,
+                style: const TextStyle(color: Color(0xFFE0FF1A)),
+                decoration: InputDecoration(
+                  hintText: 'Cerca una città, indirizzo...',
+                  hintStyle: const TextStyle(color: Color(0xFFE0FF1A)),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 15,
+                  ),
+                  suffixIcon: _isSearching
+                      ? const Padding(
+                          padding: EdgeInsets.all(12.0),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFFE0FF1A),
+                          ),
+                        )
+                      : IconButton(
+                          icon: const Icon(
+                            Icons.search,
+                            color: Color(0xFFE0FF1A),
+                          ),
+                          onPressed: () => _searchPlace(_searchController.text),
+                        ),
+                ),
+                onSubmitted:
+                    _searchPlace, //permette di cercare premendo "Invio" sulla tastiera
+              ),
+            ),
+          ),
           // pulsanti di filtro in alto a destra
           Positioned(
-            top: 60,
+            top: 130,
             right: 16,
             child: Row(
               children: [

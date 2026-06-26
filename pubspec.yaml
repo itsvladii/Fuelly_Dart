@@ -38,6 +38,7 @@ dependencies:
   supabase_flutter: ^2.12.4
   geolocator: ^14.0.2
   flutter_svg: ^2.3.0
+  geocoding: ^3.0.0
 
 dev_dependencies:
   flutter_test:
