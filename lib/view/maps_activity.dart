@@ -8,6 +8,7 @@ import '../models/ev_station_repository.dart';
 import '../models/gas_station_repository.dart';
 import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
+import 'dettagl_activity.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
@@ -454,40 +455,56 @@ class _MapsActivityState extends State<MapsActivity> {
 
   //METODO DI "GENERAZIONE" DELLA CARD (richiama station_card.dart)
   Widget _buildSelectedCard() {
-    //se ho selezionato un benzinaio, creo una card con le seguenti caratteristiche:
     if (_selectedGasStation != null) {
-      final station =
-          _selectedGasStation!; //benzinaio selezionato (il punto esclamativo indica è sicuramente non nullo)
-      //return con il widget della card, con:
-      return StationCard(
-        title: station.bandiera ?? 'Stazione', //il titolo della card
-        subtitle:
-            '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}', //il "sottotitolo" della card (indirizzo e comune)
-        price: station.prezzoBenzina != null
-            ? 'B: ${station.prezzoBenzina!.toStringAsFixed(3)}€'
-            : 'B:N/D',
-        secondaryPrice: station.prezzoDiesel != null
-            ? 'D: ${station.prezzoDiesel!.toStringAsFixed(3)}€'
-            : 'D:N/D',
-        color: const Color(0xFF092E23), //il colore dello sfondo della card
-        accentColor: const Color(
-          0xFFE0FF1A,
-        ), //il colore "secondario" della card
-        logoAsset: station.logoAsset,
+      final station = _selectedGasStation!;
+
+      return GestureDetector(
+        onTap: () {
+          // Naviga verso la schermata di dettaglio passando il benzinaio
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => StationDetailScreen(gasStation: station),
+            ),
+          );
+        },
+        child: StationCard(
+          title: station.bandiera ?? 'Stazione',
+          subtitle:
+              '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
+          price: station.prezzoBenzina != null
+              ? 'B: ${station.prezzoBenzina!.toStringAsFixed(3)}€'
+              : 'B:N/D',
+          secondaryPrice: station.prezzoDiesel != null
+              ? 'D: ${station.prezzoDiesel!.toStringAsFixed(3)}€'
+              : 'D:N/D',
+          color: const Color(0xFF092E23),
+          accentColor: const Color(0xFFE0FF1A),
+          logoAsset: station.logoAsset,
+        ),
       );
     }
 
-    //se non ho selezionato un benzinaio, sarà allora una colonnina elettrica,
-    //quindi creo una card con le stesse caratteristiche ma con dati differenti
     final station = _selectedEvStation!;
-    return StationCard(
-      title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
-      subtitle:
-          '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
-      price: station.numPunti != null ? '${station.numPunti} prese' : 'N/D',
-      color: const Color(0xFF0B101E),
-      accentColor: const Color(0xFF00FFCC),
-      logoAsset: station.logoAsset,
+    return GestureDetector(
+      onTap: () {
+        // Naviga verso la schermata di dettaglio passando la colonnina EV
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => StationDetailScreen(evStation: station),
+          ),
+        );
+      },
+      child: StationCard(
+        title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
+        subtitle:
+            '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
+        price: station.numPunti != null ? '${station.numPunti} prese' : 'N/D',
+        color: const Color(0xFF0B101E),
+        accentColor: const Color(0xFF00FFCC),
+        logoAsset: station.logoAsset,
+      ),
     );
   }
 }
