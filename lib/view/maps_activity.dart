@@ -61,9 +61,7 @@ class _MapsActivityState extends State<MapsActivity> {
   LatLng? _currentCameraCenter; //coordinate della posizione della camera
   bool _isFirstLoad = true;
 
-  //METODO DI INIZIALIZZAZIONE DEL STATO
-
-  //funzione di inizializzazione dello stato
+  //metodo di inizializzazione dello stato
   @override
   void initState() {
     super.initState();
@@ -330,7 +328,7 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione asincrona privata che sposta la camera della mappa alla posizone dell'utente
   Future<void> _goToUserLocation() async {
     if (_mapController == null) return;
-
+    //se il mapController è definito, sposto la camera alla posizione dell'utente
     await _mapController!.animateCamera(
       CameraUpdate.newCameraPosition(
         CameraPosition(target: widget.userLocation, zoom: 15.0),
@@ -362,10 +360,10 @@ class _MapsActivityState extends State<MapsActivity> {
       body: Stack(
         //widget usato per "sovrapporre" piu widget uno sopra l'altro
         children: [
+          //MAPPA
           GoogleMap(
             //widget della mappa di Google Maps
-            onMapCreated:
-                _onMapCreated, //azione dda effettuare a mappa caricata
+            onMapCreated: _onMapCreated, //azione da effettuare a mappa caricata
             //(_) indica che non passiamo nulla alla funzione (funzione anonima)
             onTap: (_) =>
                 _clearSelection(), //azione da effetuare a mappa cliccata
@@ -394,145 +392,36 @@ class _MapsActivityState extends State<MapsActivity> {
               }
             },
           ),
-          Positioned(
-            top: 50, // Sotto la status bar
-            left: 16,
-            right: 16,
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color.fromARGB(168, 0, 0, 0),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: TextField(
-                controller: _searchController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: 'Cerca una città, indirizzo...',
-                  hintStyle: const TextStyle(color: Colors.white),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 15,
-                  ),
-                  suffixIcon: _isSearching
-                      ? const Padding(
-                          padding: EdgeInsets.all(12.0),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFFE0FF1A),
-                          ),
-                        )
-                      : IconButton(
-                          icon: const Icon(
-                            Icons.search,
-                            color: Color(0xFFE0FF1A),
-                          ),
-                          onPressed: () => _searchPlace(_searchController.text),
-                        ),
-                ),
-                onSubmitted:
-                    _searchPlace, //permette di cercare premendo "Invio" sulla tastiera
-              ),
-            ),
+
+          //BARRA DI RICERCA
+          _MapSearchBar(
+            controller: _searchController,
+            isSearching: _isSearching,
+            onSubmitted: _searchPlace,
           ),
-          // pulsanti di filtro in alto a destra
-          Positioned(
-            top: 130,
-            right: 16,
-            child: Row(
-              children: [
-                FloatingActionButton(
-                  heroTag: 'filter_gas',
-                  backgroundColor: _showGas
-                      ? const Color(0xFF092E23)
-                      : Colors.black54,
-                  onPressed: _toggleShowGas,
-                  tooltip: 'Filtra benzinai',
-                  child: Icon(
-                    Icons.local_gas_station,
-                    color: _showGas ? const Color(0xFFE0FF1A) : Colors.white70,
-                    size: 30,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                FloatingActionButton(
-                  heroTag: 'filter_ev',
-                  backgroundColor: _showEv
-                      ? const Color(0xFF0B101E)
-                      : Colors.black54,
-                  onPressed: _toggleShowEv,
-                  tooltip: 'Filtra colonnine EV',
-                  child: Icon(
-                    Icons.bolt,
-                    color: _showEv ? const Color(0xFF00FFCC) : Colors.white70,
-                    size: 30,
-                  ),
-                ),
-              ],
-            ),
+
+          //FAB PER FILTRAGGIO MARKER
+          _FilterButtons(
+            showGas: _showGas,
+            showEv: _showEv,
+            onToggleGas: _toggleShowGas,
+            onToggleEv: _toggleShowEv,
           ),
-          AnimatedPositioned(
-            //pulsante "cerca in questa area"
-            duration: const Duration(
-              milliseconds: 250,
-            ), //durata animazione di fade-in
-            curve: Curves.easeInOut, //tipo di interpolazione dell'animazione
-            bottom: _showSearchAreaButton
-                ? (hasSelection ? 210 : 110)
-                : -60, //distanza bottom base se c'è la navbar o la card. altrimenti viene nascosta
-            left: 0,
-            right: 0,
-            child: Center(
-              child: ElevatedButton.icon(
-                //pulsante con icona
-                onPressed: _searchInCurrentArea, //azione da eseguire al click
-                style: ElevatedButton.styleFrom(
-                  //stile del pulsante
-                  backgroundColor: const Color(0xFFE0FF1A),
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    //padding del pulsante
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                  elevation: 4, //elevazione del pulsante
-                ),
-                icon: const Icon(Icons.my_location, size: 20), //icona
-                label: const Text(
-                  'Cerca in questa area', //testo
-                  style: TextStyle(fontWeight: FontWeight.w600), //stile testo
-                ),
-              ),
-            ),
+
+          //PULSANTE "CERCA IN QUESTA AREA"
+          _SearchAreaButton(
+            showButton: _showSearchAreaButton,
+            hasSelection: hasSelection,
+            onPressed: _searchInCurrentArea,
           ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            bottom: hasSelection
-                ? 200 // con la card aperta, la nav bar è "scomparsa" quindi basta lo spazio per la card
-                : 106, // a riposo, la nav bar è visibile, lascio lo spazio per non sovrapporla
-            right: 16,
-            child: FloatingActionButton(
-              heroTag: 'goto_user',
-              backgroundColor: Colors.blue,
-              onPressed: _goToUserLocation,
-              tooltip: 'Vai a posizione utente',
-              child: const Icon(
-                Icons.my_location,
-                color: Color.fromARGB(255, 255, 255, 255),
-              ),
-            ),
+
+          //FAB PER RIPOSIZIONE MAPPA ALLA POSIZIONE DELL'UTENTE
+          _GoToUserLocationButton(
+            hasSelection: hasSelection,
+            onPressed: _goToUserLocation,
           ),
+
+          //CARD DETTAGLI DEL MARKER SELEZIONATO
           if (hasSelection)
             //se ho selezionato un marker, creo un widget Allign con un children che è la card
             Align(
@@ -544,8 +433,8 @@ class _MapsActivityState extends State<MapsActivity> {
                 child: _buildSelectedCard(), //widget della card
               ),
             ),
-          // bottom navigation bar: quando è aperta una card "scompare" sotto il
-          // bordo dello schermo, quando la card si chiude torna a salire su
+
+          //BOTTOM NAVIGATION BAR
           AnimatedPositioned(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeInOut,
@@ -602,6 +491,216 @@ class _MapsActivityState extends State<MapsActivity> {
       color: const Color(0xFF0B101E),
       accentColor: const Color(0xFF00FFCC),
       logoAsset: station.logoAsset,
+    );
+  }
+}
+
+// ==========================================
+// WIDGET PRIVATI CHE COMPONGONO L'UI
+// ==========================================
+
+//Widget privato per la barra di ricerca
+class _MapSearchBar extends StatelessWidget {
+  final TextEditingController controller; //controller per il testo
+  final bool isSearching; //stato del caricamento
+  final ValueChanged<String> onSubmitted; //funzione chiamata alla ricerca
+
+  //costruttore della classe
+  const _MapSearchBar({
+    required this.controller,
+    required this.isSearching,
+    required this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 50, // Sotto la status bar
+      left: 16,
+      right: 16,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color.fromARGB(168, 0, 0, 0),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: controller,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Cerca una città, indirizzo...',
+            hintStyle: const TextStyle(color: Colors.white),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 15,
+            ),
+            suffixIcon: isSearching
+                ? const Padding(
+                    padding: EdgeInsets.all(12.0),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFFE0FF1A),
+                    ),
+                  )
+                : IconButton(
+                    icon: const Icon(Icons.search, color: Color(0xFFE0FF1A)),
+                    onPressed: () => onSubmitted(controller.text),
+                  ),
+          ),
+          onSubmitted:
+              onSubmitted, //permette di cercare premendo "Invio" sulla tastiera
+        ),
+      ),
+    );
+  }
+}
+
+//Widget privato per i pulsanti di filtraggio dei marker (Gas / EV)
+class _FilterButtons extends StatelessWidget {
+  final bool showGas; //stato visibilità benzinai
+  final bool showEv; //stato visibilità colonnine EV
+  final VoidCallback onToggleGas; //funzione per attivare/disattivare Gas
+  final VoidCallback onToggleEv; //funzione per attivare/disattivare EV
+
+  //costruttore della classe
+  const _FilterButtons({
+    required this.showGas,
+    required this.showEv,
+    required this.onToggleGas,
+    required this.onToggleEv,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 130, // posizionato sotto la barra di ricerca
+      right: 16,
+      child: Row(
+        children: [
+          FloatingActionButton(
+            //pulsante di filtraggio benzinai
+            heroTag: 'filter_gas',
+            backgroundColor: showGas ? const Color(0xFF092E23) : Colors.black54,
+            onPressed: onToggleGas,
+            tooltip: 'Filtra benzinai',
+            child: Icon(
+              Icons.local_gas_station,
+              color: showGas ? const Color(0xFFE0FF1A) : Colors.white70,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 12),
+          FloatingActionButton(
+            //pulsante di filtraggio colonnine EV
+            heroTag: 'filter_ev',
+            backgroundColor: showEv ? const Color(0xFF0B101E) : Colors.black54,
+            onPressed: onToggleEv,
+            tooltip: 'Filtra colonnine EV',
+            child: Icon(
+              Icons.bolt,
+              color: showEv ? const Color(0xFF00FFCC) : Colors.white70,
+              size: 30,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+//Widget privato per il pulsante "Cerca in questa area"
+class _SearchAreaButton extends StatelessWidget {
+  final bool
+  showButton; //Booleano per definire se il bottone deve essere visibile
+  final bool
+  hasSelection; //Controlla se c'è una card attiva (per spostare il bottone più in alto)
+  final VoidCallback onPressed; //L'azione da lanciare al click
+
+  //costruttore della classe
+  const _SearchAreaButton({
+    required this.showButton,
+    required this.hasSelection,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPositioned(
+      //pulsante "cerca in questa area"
+      duration: const Duration(
+        milliseconds: 250,
+      ), //durata animazione di fade-in
+      curve: Curves.easeInOut, //tipo di interpolazione dell'animazione
+      bottom: showButton
+          ? (hasSelection ? 210 : 110)
+          : -60, //distanza bottom base se c'è la navbar o la card. altrimenti viene nascosta
+      left: 0,
+      right: 0,
+      child: Center(
+        child: ElevatedButton.icon(
+          //pulsante con icona
+          onPressed: onPressed, //azione da eseguire al click
+          style: ElevatedButton.styleFrom(
+            //stile del pulsante
+            backgroundColor: const Color(0xFFE0FF1A),
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+            padding: const EdgeInsets.symmetric(
+              //padding del pulsante
+              horizontal: 20,
+              vertical: 12,
+            ),
+            elevation: 4, //elevazione del pulsante
+          ),
+          icon: const Icon(Icons.my_location, size: 20), //icona
+          label: const Text(
+            'Cerca in questa area', //testo
+            style: TextStyle(fontWeight: FontWeight.w600), //stile testo
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+//Widget privato per il pulsante "Vai alla posizione utente"
+class _GoToUserLocationButton extends StatelessWidget {
+  final bool hasSelection; // Controlla se c'è una card attiva
+  final VoidCallback onPressed; // L'azione da lanciare al click
+
+  const _GoToUserLocationButton({
+    required this.hasSelection,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      bottom: hasSelection
+          ? 200 // con la card aperta, la nav bar è "scomparsa" quindi basta lo spazio per la card
+          : 106, // a riposo, la nav bar è visibile, lascio lo spazio per non sovrapporla
+      right: 16,
+      child: FloatingActionButton(
+        heroTag: 'goto_user',
+        backgroundColor: Colors.blue,
+        onPressed: onPressed,
+        tooltip: 'Vai a posizione utente',
+        child: const Icon(
+          Icons.my_location,
+          color: Color.fromARGB(255, 255, 255, 255),
+        ),
+      ),
     );
   }
 }
