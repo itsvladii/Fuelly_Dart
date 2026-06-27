@@ -79,15 +79,12 @@ class _MapsActivityState extends State<MapsActivity> {
   Future<void> _loadMapStyle() async {
     //ricavo lo stile custom della mappa (lo carico sotto forma di stringa JSON)
     _mapStyle = await rootBundle.loadString('assets/map_style.json');
-    //se tutto va bene, applico lo stile alla mappa
+    //se tutto va bene, aggiorno lo stato della mappa (essenzialemente "applico" lo stile alla variabile, poi su GoogleMap viene applicata)
     if (_mapController != null && _mapStyle != null) {
-      //TODO: da rivedere il metodo di applicazione dello stile della mappa
-      _mapController!.setMapStyle(_mapStyle);
+      setState(() {
+        /*aggiorno lo stile della mappa */
+      });
     }
-    //una volta fatto tutto, indico all'interfaccia di aggiornarsi
-    setState(() {
-      /*aggiorno lo stile della mappa */
-    });
   }
 
   //funzione privata che carica i marker custom per i benzinai e le colonnine di ricarica EV
@@ -234,8 +231,9 @@ class _MapsActivityState extends State<MapsActivity> {
 
   //funzione privata asincrona per la ricerca data la posizone della camera della mappa
   Future<void> _searchInCurrentArea() async {
-    if (_currentCameraCenter == null)
-      return; //se non è settato il centro della camera, finisco qui
+    if (_currentCameraCenter == null) {
+      return;
+    } //se non è settato il centro della camera, finisco qui
 
     setState(() {
       _isSearching = true;
@@ -318,11 +316,6 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione privata che viene chiamata quando la mappa viene creata
   void _onMapCreated(GoogleMapController controller) {
     _mapController = controller; //salvo il controller della mappa
-    //se lo stile della mappa è presente, lo applico alla mappa
-    if (_mapStyle != null) {
-      //TODO:da cambiare il metodo in quanto deprecato
-      controller.setMapStyle(_mapStyle);
-    }
   }
 
   //funzione asincrona privata che sposta la camera della mappa alla posizone dell'utente
@@ -336,7 +329,9 @@ class _MapsActivityState extends State<MapsActivity> {
     );
   }
 
-  //METODO PRINCIPALE DI COSTRUZIONE DEL WIDGET
+  // ==========================================
+  // WIDGET PUBBLICO PRINCIPALE
+  // ==========================================
   @override
   Widget build(BuildContext context) {
     //forzatura della status bar di Android a rimanere in light mode
@@ -368,6 +363,7 @@ class _MapsActivityState extends State<MapsActivity> {
             onTap: (_) =>
                 _clearSelection(), //azione da effetuare a mappa cliccata
             initialCameraPosition: CameraPosition(
+              //posizione iniziale della "camera" della mappa
               target: _center,
               zoom: 13.0,
             ), //posizione iniziale della "camera" della mappa
@@ -391,6 +387,7 @@ class _MapsActivityState extends State<MapsActivity> {
                 });
               }
             },
+            style: _mapStyle, // Applica lo stile della mappa
           ),
 
           //BARRA DI RICERCA
@@ -455,7 +452,7 @@ class _MapsActivityState extends State<MapsActivity> {
     );
   }
 
-  //METODO DI "GENERAZIONE" DELLA CARD
+  //METODO DI "GENERAZIONE" DELLA CARD (richiama station_card.dart)
   Widget _buildSelectedCard() {
     //se ho selezionato un benzinaio, creo una card con le seguenti caratteristiche:
     if (_selectedGasStation != null) {

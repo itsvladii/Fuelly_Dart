@@ -84,8 +84,9 @@ class GasStation {
     if (name.contains('shell')) return 'assets/logos/gas/logo_shell.svg';
     if (name.contains('tamoil')) return 'assets/logos/gas/logo_tamoil.svg';
     if (name.contains('beyfin')) return 'assets/logos/gas/logo_beyfin.svg';
-    if (name.contains('retitalia'))
+    if (name.contains('retitalia')) {
       return 'assets/logos/gas/logo_retitalia.png';
+    }
     return 'assets/logos/gas/generic_logo_fuel.svg'; //se non ho l'asset, mostro un asset generico
   }
 }

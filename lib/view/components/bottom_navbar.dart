@@ -111,10 +111,7 @@ class _NavItem extends StatelessWidget {
         ), //padding
         decoration: BoxDecoration(
           //sfondo leggermente più scuro solo per l'elemento selezionato
-          color: isSelected
-              //TODO:da cambiare metodo deprecato
-              ? Colors.black.withOpacity(0.25)
-              : Colors.transparent,
+          color: isSelected ? Color.fromARGB(93, 0, 0, 0) : Colors.transparent,
           borderRadius: BorderRadius.circular(
             24,
           ), //raggio degli angoli del container selezionatoo

@@ -90,8 +90,10 @@ class EvStation {
 
   //metodo per ottenere la potenza massima tra i connettori disponibili nella stazione
   double? get maxPotenzaKw {
-    if (connettori.isEmpty)
-      return null; //se non ci sono connettori, restituisco null
+    //se non ci sono connettori, restituisco null
+    if (connettori.isEmpty) {
+      return null;
+    }
     //creo una lista delle potenze dei connettori che hanno una potenza definita
     final powers = connettori
         .where((c) => c.potenzaKw != null)
