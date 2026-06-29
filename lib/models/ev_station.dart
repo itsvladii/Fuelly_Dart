@@ -30,6 +30,20 @@ class EvConnector {
       quantita: map['quantita'] as int?,
     );
   }
+
+  //metodo per ottenere l'icona relativa al tipo di connettore
+  String get iconAsset {
+    final name = tipo?.toLowerCase().trim() ?? '';
+    if (name.contains('ccs') &&
+        (name.contains('combo 2') || name.contains('type 2'))) {
+      return 'assets/icons/ev/ic_type2.svg';
+    }
+    if (name.contains('chademo')) {
+      return 'assets/icons/ev/ic_chademo.svg';
+    }
+
+    return 'assets/logos/ev/generic_logo_ev.svg'; // Icona generica (fulmine)
+  }
 }
 
 //classe che rappresenta una stazione di ricarica per auto elettriche

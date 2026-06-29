@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../models/ev_station.dart';
 import 'components/station_detail_shared.dart';
@@ -7,6 +8,40 @@ import 'components/station_detail_shared.dart';
 // ==========================================
 // WIDGET DETTAGLI PER COLONNINE ELETTRICHE
 // ==========================================
+
+class _ConnectorStatusInfo {
+  final String text;
+  final Color color;
+  const _ConnectorStatusInfo(this.text, this.color);
+}
+
+_ConnectorStatusInfo _getStatusInfo(String? rawStatus) {
+  final status = rawStatus?.toLowerCase().trim() ?? 'unknown';
+
+  // STATO OPERATIVO
+  if (status == 'operational' || status == 'available') {
+    return const _ConnectorStatusInfo('OPERATIVA', Color(0xFF2E7D32));
+  }
+
+  // STATI DI ATTESA O PARZIALI
+  if (status.contains('planned')) {
+    return const _ConnectorStatusInfo('IN ARRIVO', Color(0xFFFBC02D));
+  }
+  if (status.contains('partly') || status.contains('unknown')) {
+    return const _ConnectorStatusInfo('STATO IGNOTO', Color(0xFFFBC02D));
+  }
+
+  // TEMPORANEAMENTE NON DISPONIBILE
+  if (status.contains('temporarily')) {
+    return const _ConnectorStatusInfo(
+      'TEMP. NON DISPONIBILE',
+      Color(0xFFF57C00),
+    );
+  }
+
+  // NON OPERATIVO O RIMOSSO (default)
+  return const _ConnectorStatusInfo('NON OPERATIVA', Colors.red);
+}
 
 class EvStationDetailScreen extends StatelessWidget {
   final EvStation station; //dati della colonnina EV
@@ -47,7 +82,7 @@ class EvStationDetailScreen extends StatelessWidget {
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
     return DefaultTabController(
-      length: 3, //numero di tab
+      length: 2, //numero di tab
       child: Scaffold(
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
@@ -99,10 +134,11 @@ class EvStationDetailScreen extends StatelessWidget {
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
+                  fontFamily: 'Chakra Petch',
+                  fontStyle: FontStyle.italic,
                 ),
                 tabs: const [
                   Tab(text: 'RICARICA'),
-                  Tab(text: 'RECENSIONI'),
                   Tab(text: 'INFO'),
                 ],
               ),
@@ -113,7 +149,6 @@ class EvStationDetailScreen extends StatelessWidget {
               child: TabBarView(
                 children: [
                   _EvConnectorsList(station: station),
-                  const Center(child: Text('Recensioni (TBD)')),
                   const Center(child: Text('Info (TBD)')),
                 ],
               ),
@@ -172,7 +207,11 @@ class _EvConnectorsList extends StatelessWidget {
           const Text(
             //titoletto
             'INFO RICARICA',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              fontFamily: 'Chakra Petch',
+            ),
           ),
           const SizedBox(height: 16),
           //lista di connettori (... è un operatore dove prende ogni widget generato da .map() e lo inserisce individualmente in questa lista)
@@ -184,21 +223,7 @@ class _EvConnectorsList extends StatelessWidget {
 
   //metodo Widget privato per la card di un singolo connettore
   Widget _buildConnectorCard(EvConnector connector) {
-    //gestione grafica dello stato del connettore
-    //TODO:da fixare in modo tale che è alineato ai tipi di stati del conettore nel DB
-    final bool isOperativa =
-        connector.stato?.toLowerCase() == 'operativa' ||
-        connector.stato?.toLowerCase() == 'available';
-    final Color statusColor = isOperativa ? Colors.green : Colors.grey;
-
-    //icona del connettore
-    //TODO:da prendere le icone e metterle nel progetto
-    IconData iconData = Icons.electrical_services;
-    if (connector.tipo?.toLowerCase().contains('type 2') ?? false) {
-      iconData = Icons.ev_station;
-    } else if (connector.tipo?.toLowerCase().contains('type 3a') ?? false) {
-      iconData = Icons.bolt;
-    }
+    final statusInfo = _getStatusInfo(connector.stato);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12), //margine inferiore
@@ -213,11 +238,15 @@ class _EvConnectorsList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment
             .center, //allignemento dei figli rispetto all'asse y di Row
         children: [
-          Icon(
-            iconData,
-            color: const Color(0xFF0B101E),
-            size: 30,
-          ), //icona del connettore
+          SvgPicture.asset(
+            connector.iconAsset,
+            width: 30,
+            height: 30,
+            colorFilter: const ColorFilter.mode(
+              Color(0xFF0B101E),
+              BlendMode.srcIn,
+            ),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -230,32 +259,43 @@ class _EvConnectorsList extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: Colors.black,
+                    fontFamily: 'Chakra Petch',
                   ),
                 ),
                 const SizedBox(height: 4),
                 //potenza del connettore e quantità
                 Text(
                   '${connector.potenzaKw != null ? '${connector.potenzaKw} kW • ' : ''}x${connector.quantita ?? 1}',
-                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.black54,
+                    fontFamily: 'DMSans',
+                  ),
                 ),
               ],
             ),
           ),
-          Column(
-            //stato del connettore
-            children: [
-              Icon(Icons.circle, color: statusColor, size: 10),
-              const SizedBox(height: 4),
-              Text(
-                (connector.stato ?? 'Sconosciuto').toUpperCase(),
-                style: TextStyle(
-                  color: statusColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
+          SizedBox(
+            width: 80,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              //stato del connettore
+              children: [
+                Icon(Icons.circle, color: statusInfo.color, size: 10),
+                const SizedBox(height: 4),
+                Text(
+                  statusInfo.text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: statusInfo.color,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10,
+                    fontFamily: 'Chakra Petch',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -121,7 +121,6 @@ class GasStationDetailScreen extends StatelessWidget {
                 ),
                 tabs: const [
                   Tab(text: 'PREZZI'),
-                  Tab(text: 'RECENSIONI'),
                   Tab(text: 'INFO'),
                 ],
               ),
@@ -132,7 +131,6 @@ class GasStationDetailScreen extends StatelessWidget {
               child: TabBarView(
                 children: [
                   _GasPricesList(station: station, accentColor: accentColor),
-                  const Center(child: Text('Recensioni (TBD)')),
                   const Center(child: Text('Info (TBD)')),
                 ],
               ),
@@ -362,7 +360,7 @@ class _GasPricesListState extends State<_GasPricesList> {
         children: [
           SvgPicture.asset(
             //icona del carburante
-            'assets/icons/fuel_pump.svg',
+            'assets/icons/gas/fuel_pump.svg',
             width: 30,
             height: 30,
             colorFilter: ColorFilter.mode(

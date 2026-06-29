@@ -69,7 +69,8 @@ flutter:
     - assets/markers/ic_ev_marker.png
     - assets/logos/gas/
     - assets/logos/ev/
-    - assets/icons/
+    - assets/icons/gas/
+    - assets/icons/ev/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
