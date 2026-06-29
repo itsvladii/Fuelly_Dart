@@ -27,4 +27,51 @@ class GasStationRepository {
         .map((e) => GasStation.fromMap(e as Map<String, dynamic>))
         .toList();
   }
+
+  //funzione per ottenere tutti i prezzi (sia self che servito) di un determinato impianto,
+  //usata nella schermata di dettaglio per mostrare il prezzo corretto in base al toggle selezionato
+  Future<List<GasPrice>> fetchPrezziByImpianto(int idImpianto) async {
+    //interrogo direttamente la tabella "prezzi" filtrando per l'id dell'impianto richiesto
+    final response = await _client
+        .from('prezzi')
+        .select()
+        .eq('idImpianto', idImpianto);
+
+    final List<dynamic> data = response as List<dynamic>;
+    //restituisco la lista di oggetti GasPrice creati a partire dai dati ottenuti dal database
+    return data
+        .map((e) => GasPrice.fromMap(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  //funzione per ottenere le medie regionali dei carburanti associate alla provincia di un impianto.
+  //dato che il benzinaio ha solo la provincia, prima risalgo alla regione tramite "province_regioni",
+  //poi recupero le medie regionali di quella regione dalla tabella "media_regionale"
+  Future<List<MediaRegionale>> fetchMedieRegionaliByProvincia(
+    String? provincia,
+  ) async {
+    if (provincia == null) return [];
+
+    //primo passaggio: dalla provincia del benzinaio ricavo la regione di appartenenza
+    final regioneResponse = await _client
+        .from('province_regioni')
+        .select('regione')
+        .eq('provincia', provincia)
+        .maybeSingle();
+
+    final String? regione = regioneResponse?['regione'] as String?;
+    if (regione == null) return [];
+
+    //secondo passaggio: con la regione ottenuta, recupero le medie regionali dei vari carburanti
+    final response = await _client
+        .from('media_regionale')
+        .select()
+        .eq('regione', regione);
+
+    final List<dynamic> mediaData = response as List<dynamic>;
+    //restituisco la lista di oggetti MediaRegionale creati a partire dai dati ottenuti dal database
+    return mediaData
+        .map((e) => MediaRegionale.fromMap(e as Map<String, dynamic>))
+        .toList();
+  }
 }

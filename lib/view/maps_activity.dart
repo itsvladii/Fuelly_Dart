@@ -8,7 +8,8 @@ import '../models/ev_station_repository.dart';
 import '../models/gas_station_repository.dart';
 import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
-import 'dettagl_activity.dart';
+import 'gas_station_detail_screen.dart';
+import 'ev_station_detail_screen.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
@@ -464,7 +465,10 @@ class _MapsActivityState extends State<MapsActivity> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => StationDetailScreen(gasStation: station),
+              builder: (context) => GasStationDetailScreen(
+                station: station,
+                userLocation: widget.userLocation,
+              ),
             ),
           );
         },
@@ -492,7 +496,10 @@ class _MapsActivityState extends State<MapsActivity> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => StationDetailScreen(evStation: station),
+            builder: (context) => EvStationDetailScreen(
+              station: station,
+              userLocation: widget.userLocation,
+            ),
           ),
         );
       },
@@ -652,9 +659,8 @@ class _SearchAreaButton extends StatelessWidget {
         milliseconds: 250,
       ), //durata animazione di fade-in
       curve: Curves.easeInOut, //tipo di interpolazione dell'animazione
-      bottom: showButton
-          ? (hasSelection ? 210 : 110)
-          : -60, //distanza bottom base se c'è la navbar o la card. altrimenti viene nascosta
+      bottom: showButton && !hasSelection ? 110 : -60,
+      // Nascondi il pulsante se una card è visibile
       left: 0,
       right: 0,
       child: Center(
@@ -701,9 +707,7 @@ class _GoToUserLocationButton extends StatelessWidget {
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
-      bottom: hasSelection
-          ? 200 // con la card aperta, la nav bar è "scomparsa" quindi basta lo spazio per la card
-          : 106, // a riposo, la nav bar è visibile, lascio lo spazio per non sovrapporla
+      bottom: hasSelection ? -80 : 106, // Nascondi se una card è selezionata
       right: 16,
       child: FloatingActionButton(
         heroTag: 'goto_user',
