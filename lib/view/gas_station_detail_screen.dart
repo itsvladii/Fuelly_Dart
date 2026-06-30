@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/gas_station.dart';
 import '../models/gas_station_repository.dart';
@@ -29,6 +30,33 @@ Color _coloreCarburante(String nome) {
     return const Color(0xFF00B8D4);
   }
   return Colors.black;
+}
+
+/// Costruisce il testo da condividere per un benzinaio.
+String _buildGasStationShareText(GasStation station) {
+  final sb = StringBuffer();
+  sb.writeln('⛽ *${station.bandiera ?? 'Stazione'}*');
+  sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
+
+  if (station.prezzoBenzina != null && station.prezzoBenzina! > 0) {
+    sb.writeln('🟢 Benzina: ${station.prezzoBenzina!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoDiesel != null && station.prezzoDiesel! > 0) {
+    sb.writeln('🟠 Diesel: ${station.prezzoDiesel!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoGpl != null && station.prezzoGpl! > 0) {
+    sb.writeln('🟣 GPL: ${station.prezzoGpl!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoMetano != null && station.prezzoMetano! > 0) {
+    sb.writeln('🔵 Metano: ${station.prezzoMetano!.toStringAsFixed(3)}€');
+  }
+
+  sb.writeln('\nGuarda su Google Maps:');
+  sb.write(
+    'https://www.google.com/maps/search/?api=1&query=${station.latitudine},${station.longitudine}',
+  );
+
+  return sb.toString();
 }
 
 // ==========================================
@@ -63,7 +91,7 @@ class GasStationDetailScreen extends StatelessWidget {
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
@@ -77,9 +105,7 @@ class GasStationDetailScreen extends StatelessWidget {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              onPressed: () {
-                /* TODO: Condivisione */
-              },
+              onPressed: () => Share.share(_buildGasStationShareText(station)),
             ),
             IconButton(
               icon: const Icon(Icons.bookmark_border, color: Colors.white),

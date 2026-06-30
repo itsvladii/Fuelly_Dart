@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../models/ev_station.dart';
 import 'components/station_detail_shared.dart';
+import 'package:share_plus/share_plus.dart';
 
 // ==========================================
 // WIDGET DETTAGLI PER COLONNINE ELETTRICHE
@@ -43,6 +44,33 @@ _ConnectorStatusInfo _getStatusInfo(String? rawStatus) {
   return const _ConnectorStatusInfo('NON OPERATIVA', Colors.red);
 }
 
+/// Costruisce il testo da condividere per una colonnina di ricarica.
+String buildEvStationShareText(EvStation station) {
+  final sb = StringBuffer();
+  final stationName = station.nome ?? station.operatoreNome ?? 'Colonnina EV';
+  sb.writeln('⚡ *${stationName}*');
+  sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
+
+  if (station.numPunti != null && station.numPunti! > 0) {
+    sb.writeln('🔌 ${station.numPunti} prese disponibili');
+  }
+  if (station.maxPotenzaKw != null) {
+    sb.writeln(
+      '⚡ Potenza massima: ${station.maxPotenzaKw!.toStringAsFixed(1)} kW',
+    );
+  }
+  if (station.stato != null) {
+    sb.writeln('ℹ️ Stato: ${station.stato}');
+  }
+
+  sb.writeln('\nGuarda su Google Maps:');
+  sb.write(
+    'https://www.google.com/maps/search/?api=1&query=${station.latitudine},${station.longitudine}',
+  );
+
+  return sb.toString();
+}
+
 class EvStationDetailScreen extends StatelessWidget {
   final EvStation station; //dati della colonnina EV
   final LatLng userLocation; //localizzazione dell'utente
@@ -73,16 +101,12 @@ class EvStationDetailScreen extends StatelessWidget {
     String title;
     final nome = station.nome;
     final operatore = station.operatoreNome;
-    if (nome != null && operatore != null) {
-      title = '$nome | $operatore';
-    } else {
-      //(?? equivale a un if-else)
-      title = nome ?? operatore ?? 'Colonnina EV';
-    }
+
+    title = nome ?? operatore ?? 'Colonnina EV';
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
     return DefaultTabController(
-      length: 2, //numero di tab
+      length: 1, //numero di tab
       child: Scaffold(
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
@@ -97,7 +121,7 @@ class EvStationDetailScreen extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
               onPressed: () {
-                /* TODO: Condivisione */
+                Share.share(buildEvStationShareText(station));
               },
             ),
             IconButton(
@@ -137,20 +161,14 @@ class EvStationDetailScreen extends StatelessWidget {
                   fontFamily: 'Chakra Petch',
                   fontStyle: FontStyle.italic,
                 ),
-                tabs: const [
-                  Tab(text: 'RICARICA'),
-                  Tab(text: 'INFO'),
-                ],
+                tabs: const [Tab(text: 'RICARICA')],
               ),
             ),
 
             // --- TAB VIEWS ---
             Expanded(
               child: TabBarView(
-                children: [
-                  _EvConnectorsList(station: station),
-                  const Center(child: Text('Info (TBD)')),
-                ],
+                children: [_EvConnectorsList(station: station)],
               ),
             ),
           ],
