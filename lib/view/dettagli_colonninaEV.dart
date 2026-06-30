@@ -2,53 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import '../models/ev_station.dart';
-import 'components/station_detail_shared.dart';
+import '../models/colonninaEV.dart';
+import 'components/dettagli_stazioni.dart';
 import 'package:share_plus/share_plus.dart';
 
 // ==========================================
 // WIDGET DETTAGLI PER COLONNINE ELETTRICHE
 // ==========================================
 
-class _ConnectorStatusInfo {
+class _StatoConnettoreEV {
   final String text;
   final Color color;
-  const _ConnectorStatusInfo(this.text, this.color);
+
+  //costruttore del widget
+  const _StatoConnettoreEV(this.text, this.color);
 }
 
-_ConnectorStatusInfo _getStatusInfo(String? rawStatus) {
+//metodo per la gestione UI dello stato del connettore EV
+_StatoConnettoreEV _getStatusInfo(String? rawStatus) {
   final status = rawStatus?.toLowerCase().trim() ?? 'unknown';
 
   // STATO OPERATIVO
   if (status == 'operational' || status == 'available') {
-    return const _ConnectorStatusInfo('OPERATIVA', Color(0xFF2E7D32));
+    return const _StatoConnettoreEV('OPERATIVA', Color(0xFF2E7D32));
   }
 
   // STATI DI ATTESA O PARZIALI
   if (status.contains('planned')) {
-    return const _ConnectorStatusInfo('IN ARRIVO', Color(0xFFFBC02D));
+    return const _StatoConnettoreEV('IN ARRIVO', Color(0xFFFBC02D));
   }
   if (status.contains('partly') || status.contains('unknown')) {
-    return const _ConnectorStatusInfo('STATO IGNOTO', Color(0xFFFBC02D));
+    return const _StatoConnettoreEV('STATO IGNOTO', Color(0xFFFBC02D));
   }
 
   // TEMPORANEAMENTE NON DISPONIBILE
   if (status.contains('temporarily')) {
-    return const _ConnectorStatusInfo(
-      'TEMP. NON DISPONIBILE',
-      Color(0xFFF57C00),
-    );
+    return const _StatoConnettoreEV('TEMP. NON DISPONIBILE', Color(0xFFF57C00));
   }
 
   // NON OPERATIVO O RIMOSSO (default)
-  return const _ConnectorStatusInfo('NON OPERATIVA', Colors.red);
+  return const _StatoConnettoreEV('NON OPERATIVA', Colors.red);
 }
 
 /// Costruisce il testo da condividere per una colonnina di ricarica.
-String buildEvStationShareText(EvStation station) {
+String buildEvStationShareText(ColonninaEV station) {
   final sb = StringBuffer();
   final stationName = station.nome ?? station.operatoreNome ?? 'Colonnina EV';
-  sb.writeln('⚡ *${stationName}*');
+  sb.writeln('⚡ *$stationName*');
   sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
 
   if (station.numPunti != null && station.numPunti! > 0) {
@@ -71,8 +71,8 @@ String buildEvStationShareText(EvStation station) {
   return sb.toString();
 }
 
-class EvStationDetailScreen extends StatelessWidget {
-  final EvStation station; //dati della colonnina EV
+class DettagliColonninaEV extends StatelessWidget {
+  final ColonninaEV station; //dati della colonnina EV
   final LatLng userLocation; //localizzazione dell'utente
 
   //colori per l'header
@@ -80,7 +80,7 @@ class EvStationDetailScreen extends StatelessWidget {
   static const Color accentColor = Color(0xFF00FFCC);
 
   //costruttore del widget
-  const EvStationDetailScreen({
+  const DettagliColonninaEV({
     super.key,
     required this.station,
     required this.userLocation,
@@ -121,6 +121,7 @@ class EvStationDetailScreen extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
               onPressed: () {
+                //TODO:cambiare il metodo deprecato
                 Share.share(buildEvStationShareText(station));
               },
             ),
@@ -136,7 +137,7 @@ class EvStationDetailScreen extends StatelessWidget {
         body: Column(
           children: [
             // --- HEADER ---
-            StationDetailHeader(
+            HeaderDettagliStazione(
               title: title,
               address: station.indirizzo ?? '',
               city: station.comune ?? '',
@@ -168,7 +169,7 @@ class EvStationDetailScreen extends StatelessWidget {
             // --- TAB VIEWS ---
             Expanded(
               child: TabBarView(
-                children: [_EvConnectorsList(station: station)],
+                children: [_ListaConnettoriEV(station: station)],
               ),
             ),
           ],
@@ -181,7 +182,7 @@ class EvStationDetailScreen extends StatelessWidget {
               width: double
                   .infinity, //larghezza massima (infinity indica la larghezza massima consentita dal padre)
               height: 50,
-              child: GetDirectionsButton(
+              child: BottoneOttieniIndicazioni(
                 //pulsante "Ottieni indicazioni"
                 onPressed: () => openGoogleMapsDirections(
                   context,
@@ -201,11 +202,11 @@ class EvStationDetailScreen extends StatelessWidget {
 }
 
 //widget privato per la lista di connettori della colonnina
-class _EvConnectorsList extends StatelessWidget {
-  final EvStation station; //dati della colonnina EV
+class _ListaConnettoriEV extends StatelessWidget {
+  final ColonninaEV station; //dati della colonnina EV
 
   //costruttore del widget
-  const _EvConnectorsList({required this.station});
+  const _ListaConnettoriEV({required this.station});
 
   //metodo principale di costruzione dell'UI
   @override
@@ -240,7 +241,7 @@ class _EvConnectorsList extends StatelessWidget {
   }
 
   //metodo Widget privato per la card di un singolo connettore
-  Widget _buildConnectorCard(EvConnector connector) {
+  Widget _buildConnectorCard(ConnettoreEV connector) {
     final statusInfo = _getStatusInfo(connector.stato);
 
     return Container(

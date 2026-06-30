@@ -1,13 +1,13 @@
 //classe che rappresenta il prezzo di un singolo carburante per un distributore,
 //comprensiva della modalità di servizio (self o servito) e della data di comunicazione
-class GasPrice {
+class PrezzoCarburante {
   final String descCarburante;
   final double prezzo;
   final bool isSelf;
   final String? dtComu;
 
   //costruttore della classe (modo standard,per creare un oggetto da zero)
-  const GasPrice({
+  const PrezzoCarburante({
     required this.descCarburante,
     required this.prezzo,
     required this.isSelf,
@@ -15,7 +15,7 @@ class GasPrice {
   });
 
   //factory per creare un oggetto GasPrice a partire da una mappa di dati (serializzazione)
-  factory GasPrice.fromMap(Map<String, dynamic> map) {
+  factory PrezzoCarburante.fromMap(Map<String, dynamic> map) {
     //il campo isSelf arriva dal DB come testo ('1' per self-service, '0' per servito),
     //quindi lo interpreto in modo permissivo per evitare problemi di formato
     final rawIsSelf = map['isSelf']?.toString().trim().toLowerCase();
@@ -23,7 +23,7 @@ class GasPrice {
         rawIsSelf == '1' || rawIsSelf == 'true' || rawIsSelf == 'si';
 
     //restituisco un oggetto GasPrice creato a partire dai dati presenti nella mappa
-    return GasPrice(
+    return PrezzoCarburante(
       descCarburante: map['descCarburante'] as String,
       prezzo: (map['prezzo'] as num).toDouble(),
       isSelf: isSelf,
@@ -73,8 +73,63 @@ class MediaRegionale {
   }
 }
 
+//classe che rappresenta le informazioni aggiuntive di un benzinaio
+//(orari di apertura/chiusura, presenza di bar/bagno e descrizione estesa),
+//inserite/modificate dagli utenti e salvate nella tabella "info_benzinai"
+class InfoBenzinaio {
+  final String? id;
+  final int idImpianto;
+  final String? idUtente;
+  final String? orarioApertura;
+  final String? orarioChiusura;
+  final bool? isBar;
+  final bool? isBagno;
+  final String? descEstesa;
+
+  //costruttore della classe (modo standard,per creare un oggetto da zero)
+  const InfoBenzinaio({
+    this.id,
+    required this.idImpianto,
+    this.idUtente,
+    this.orarioApertura,
+    this.orarioChiusura,
+    this.isBar,
+    this.isBagno,
+    this.descEstesa,
+  });
+
+  //factory per creare un oggetto GasStationInfo a partire da una mappa di dati (serializzazione)
+  factory InfoBenzinaio.fromMap(Map<String, dynamic> map) {
+    return InfoBenzinaio(
+      id: map['id'] as String?,
+      idImpianto: map['idImpianto'] as int,
+      idUtente: map['idUtente'] as String?,
+      orarioApertura: map['orarioApertura'] as String?,
+      orarioChiusura: map['orarioChiusura'] as String?,
+      isBar: map['isBar'] as bool?,
+      isBagno: map['isBagno'] as bool?,
+      descEstesa: map['descEstesa'] as String?,
+    );
+  }
+
+  //metodo per convertire l'oggetto in una mappa, pronta per essere salvata su Supabase
+  //(l'id viene incluso solo se presente, cosi da lasciare che sia il DB a generarlo alla prima creazione)
+  Map<String, dynamic> toMap() {
+    return {
+      if (id != null) 'id': id,
+      'idImpianto': idImpianto,
+      if (idUtente != null) 'idUtente': idUtente,
+      'orarioApertura': orarioApertura,
+      'orarioChiusura': orarioChiusura,
+      'isBar': isBar,
+      'isBagno': isBagno,
+      'descEstesa': descEstesa,
+    };
+  }
+}
+
 //modello per i distributori di benzina
-class GasStation {
+class Benzinaio {
   final int idImpianto;
   final String? gestore;
   final String? bandiera;
@@ -89,7 +144,7 @@ class GasStation {
   final double? prezzoGpl;
 
   //costruttore della classe (modo standard,per creare un oggetto da zero)
-  const GasStation({
+  const Benzinaio({
     required this.idImpianto,
     this.gestore,
     this.bandiera,
@@ -105,9 +160,9 @@ class GasStation {
   });
 
   //factory per creare un oggetto GasStation a partire da una mappa di dati (serializzazione)
-  factory GasStation.fromMap(Map<String, dynamic> map) {
+  factory Benzinaio.fromMap(Map<String, dynamic> map) {
     //restituisco un oggetto GasStation creato a partire dai dati presenti nella mappa
-    return GasStation(
+    return Benzinaio(
       idImpianto: map['idImpianto'] as int,
       gestore: map['Gestore'] as String?,
       bandiera: map['Bandiera'] as String?,

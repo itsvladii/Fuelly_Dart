@@ -1,0 +1,907 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../models/benzinaio.dart';
+import '../models/benzinaio_repository.dart';
+import 'components/dettagli_stazioni.dart';
+
+/// Metodo di utilità per associare ad ogni tipo di carburante un colore.
+Color _coloreCarburante(String nome) {
+  final n = nome.toLowerCase();
+  if (n.contains('diesel') || n.contains('gasolio')) {
+    return const Color(0xFF424242);
+  }
+  if (n.contains('hvo') || n.contains('rehvo')) {
+    return const Color(0xFF76FF03);
+  }
+  if (n.contains('benzina')) {
+    return const Color(0xFF2E7D32);
+  }
+  if (n.contains('gpl') || n.contains('lpg')) {
+    return const Color(0xFF00574B);
+  }
+  if (n.contains('metano') || n.contains('gnc')) {
+    return const Color(0xFF01579B);
+  }
+  if (n.contains('gnl') || n.contains('lng')) {
+    return const Color(0xFF00B8D4);
+  }
+  return Colors.black;
+}
+
+/// Costruisce il testo da condividere per un benzinaio.
+String _buildGasStationShareText(Benzinaio station) {
+  final sb = StringBuffer();
+  sb.writeln('⛽ *${station.bandiera ?? 'Stazione'}*');
+  sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
+
+  if (station.prezzoBenzina != null && station.prezzoBenzina! > 0) {
+    sb.writeln('🟢 Benzina: ${station.prezzoBenzina!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoDiesel != null && station.prezzoDiesel! > 0) {
+    sb.writeln('🟠 Diesel: ${station.prezzoDiesel!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoGpl != null && station.prezzoGpl! > 0) {
+    sb.writeln('🟣 GPL: ${station.prezzoGpl!.toStringAsFixed(3)}€');
+  }
+  if (station.prezzoMetano != null && station.prezzoMetano! > 0) {
+    sb.writeln('🔵 Metano: ${station.prezzoMetano!.toStringAsFixed(3)}€');
+  }
+
+  sb.writeln('\nGuarda su Google Maps:');
+  sb.write(
+    'https://www.google.com/maps/search/?api=1&query=${station.latitudine},${station.longitudine}',
+  );
+
+  return sb.toString();
+}
+
+// ==========================================
+// WIDGET DETTAGLI PER BENZINAI
+// ==========================================
+
+class DettagliBenzinaio extends StatelessWidget {
+  final Benzinaio station; //benzinaio
+  final LatLng userLocation; //posizione dell'utente
+
+  //colori per l'header
+  static const Color headerColor = Color(0xFF002821);
+  static const Color accentColor = Color(0xFFE0FF1A);
+
+  //costruttore del widget
+  const DettagliBenzinaio({
+    super.key,
+    required this.station,
+    required this.userLocation,
+  });
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    //calcolo della distanza tra l'utente e la stazione
+    final double distanceMeters = Geolocator.distanceBetween(
+      userLocation.latitude,
+      userLocation.longitude,
+      station.latitudine,
+      station.longitudine,
+    );
+
+    //tutto il widget è contenuto in un DefaultTabController per gestire le tab
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: Colors.white, //colore dello sfondo
+        //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
+        appBar: AppBar(
+          backgroundColor: headerColor,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.share, color: Colors.white),
+              //TODO:cambiare il metodo deprecato
+              onPressed: () => Share.share(_buildGasStationShareText(station)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.bookmark_border, color: Colors.white),
+              onPressed: () {
+                /* TODO: Salvataggio */
+              },
+            ),
+          ],
+        ),
+        //CORPO PRINCIPALE (lista di carburanti, recensioni ect.)
+        body: Column(
+          children: [
+            // --- HEADER ---
+            HeaderDettagliStazione(
+              //header della schermata
+              title: station.bandiera ?? 'Stazione Sconosciuta',
+              address: station.indirizzo ?? '',
+              city: station.comune ?? '',
+              distanceLabel: formatDistance(distanceMeters),
+              logoAsset: station.logoAsset,
+              headerColor: headerColor,
+              accentColor: accentColor,
+            ),
+
+            // --- TAB BAR ---
+            Container(
+              color: headerColor,
+              child: TabBar(
+                indicatorColor: accentColor,
+                indicatorWeight: 3,
+                indicatorSize: TabBarIndicatorSize.tab,
+                labelColor: accentColor,
+                unselectedLabelColor: Colors.white54,
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  fontFamily: 'Chakra Petch',
+                  fontStyle: FontStyle.italic,
+                ),
+                tabs: const [
+                  Tab(text: 'PREZZI'),
+                  Tab(text: 'INFO'),
+                ],
+              ),
+            ),
+
+            // --- TAB VIEWS ---
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _ListaCarburanti(station: station, accentColor: accentColor),
+                  _SezioneInfoBenzinaio(
+                    station: station,
+                    headerColor: headerColor,
+                    accentColor: accentColor,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        //PULSANTE "OTTIVI INDICAZIONI" (contenuto in una bottom navigation bar)
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: BottoneOttieniIndicazioni(
+                //azione da eseguire al click sul pulsante "Ottieni indicazioni"
+                onPressed: () => openGoogleMapsDirections(
+                  context,
+                  station.latitudine,
+                  station.longitudine,
+                ),
+                backgroundColor: accentColor,
+                foregroundColor: headerColor,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+//widget privato per la lista di prezzi della stazione
+class _ListaCarburanti extends StatefulWidget {
+  final Benzinaio station; //dati della stazione
+  final Color accentColor; //colore "secondario"
+
+  //costruttore del widget
+  const _ListaCarburanti({required this.station, required this.accentColor});
+
+  @override
+  State<_ListaCarburanti> createState() => _ListaCarburantiState();
+}
+
+//stato del widget _GasPricesList
+class _ListaCarburantiState extends State<_ListaCarburanti> {
+  bool _isServito =
+      false; //booleano per verificare se il servito è attivo o meno
+  final BenzinaioRepository _repo =
+      BenzinaioRepository(); //repository dei benzinai
+  List<PrezzoCarburante>? _prezzi; //lista di prezzi
+  List<MediaRegionale> _medie = []; //lista di medie regionali
+  String? _errore; //stringa di errore
+
+  static const double _sogliaInMedia =
+      0.0005; //soglia minima per la comparazione della media regionale
+
+  //funzione di inizializzazione del widget
+  @override
+  void initState() {
+    super.initState();
+    _loadPrezzi();
+  }
+
+  //funzione di caricamento dei prezzi
+  Future<void> _loadPrezzi() async {
+    try {
+      //carico i prezzi e le medie regionali in parallelo
+      final results = await Future.wait([
+        _repo.fetchPrezziByBenzinaio(widget.station.idImpianto),
+        _repo.fetchMedieRegionaliByProvincia(widget.station.provincia),
+      ]);
+      if (mounted) {
+        //aggiorno lo stato del widget con i nuovi dati
+        setState(() {
+          _prezzi = results[0] as List<PrezzoCarburante>;
+          _medie = results[1] as List<MediaRegionale>;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errore = 'Impossibile caricare i prezzi');
+      }
+    }
+  }
+
+  //funzione di fetching della media regionale
+  MediaRegionale? _trovaMediaRegionale(PrezzoCarburante prezzo) {
+    //ciclo per ogni media nella lista di medie regionali
+    for (final media in _medie) {
+      //se la media è per i self (cosi per il prezzo) e il nome del carburante della media è uguale a quello del carburante dato in input
+      //ritorno la media stessa
+      if (media.isSelf == prezzo.isSelf &&
+          media.tipologia.trim().toLowerCase() ==
+              prezzo.descCarburante.trim().toLowerCase()) {
+        return media;
+      }
+    }
+    //altrimenti ritorno null
+    return null;
+  }
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    //contenitore principale (SingleChildScrollView ci permette di scorrere il contenuto)
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0), //padding
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment
+                .spaceBetween, //allignemento dei figli rispetto all'asse x di Row
+            children: [
+              const Text(
+                //titoletto
+                'POMPE DISPONIBILI',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  fontFamily: 'Chakra Petch',
+                ),
+              ),
+              Row(
+                children: [
+                  const Text(
+                    'Servito',
+                    style: TextStyle(
+                      color: Colors.black54,
+                      fontFamily: 'Chakra Petch',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  //switch per abilitare/disabilitare il self-service
+                  Switch(
+                    value: _isServito,
+                    onChanged: (val) => setState(() => _isServito = val),
+                    activeThumbColor: Colors.black,
+                    activeTrackColor: widget.accentColor,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildContent(), //richiamo il widget per la creazione del UI del contenuto
+        ],
+      ),
+    );
+  }
+
+  //widget che "prepara" il contenuto della lista di prezzi
+  Widget _buildContent() {
+    //gestione degli errori
+    if (_errore != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 32),
+        child: Text(_errore!, style: const TextStyle(color: Colors.redAccent)),
+      );
+    }
+
+    if (_prezzi == null) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 32),
+        child: Center(
+          child: CircularProgressIndicator(color: Color(0xFF76FF03)),
+        ),
+      );
+    }
+
+    //gestione della lista di prezzi (filtraggio in base al self-service)
+    final filtrati = _prezzi!.where((p) => p.isSelf == !_isServito).toList();
+
+    //ordino i prezzi filtrati per ordine alfabetico
+    filtrati.sort((a, b) => a.descCarburante.compareTo(b.descCarburante));
+
+    //se la lista è vuota, ritorno un messaggio
+    if (filtrati.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 32),
+        child: Text(
+          !_isServito
+              ? 'Nessun prezzo self-service disponibile.'
+              : 'Nessun prezzo servito disponibile.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.black54),
+        ),
+      );
+    }
+    //altrimenti ritorno la lista di prezzi filtrati
+    return Column(children: filtrati.map(_buildGasCard).toList());
+  }
+
+  //widget che crea una card per ogni prezzo
+  Widget _buildGasCard(PrezzoCarburante prezzo) {
+    final media = _trovaMediaRegionale(prezzo); //media regionale
+    Color?
+    trendColor; //colore del trend (rosso se il carburante costa piu della media, verde altrimenti)
+    IconData? trendIcon; //icona del trend
+    String? trendLabel; //testo del trend
+
+    //gestione del trend
+    if (media != null) {
+      final delta = prezzo.prezzo - media.prezzoMedio;
+      if (delta > _sogliaInMedia) {
+        trendColor = Colors.red;
+        trendIcon = Icons.arrow_drop_up;
+        trendLabel = '+${delta.toStringAsFixed(3).replaceAll('.', ',')}';
+      } else if (delta < -_sogliaInMedia) {
+        trendColor = Colors.green;
+        trendIcon = Icons.arrow_drop_down;
+        trendLabel = '-${delta.abs().toStringAsFixed(3).replaceAll('.', ',')}';
+      } else {
+        trendColor = Colors.grey;
+        trendIcon = null;
+        trendLabel = '=0,000';
+      }
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12), //margine inferiore
+      padding: const EdgeInsets.all(16), //padding
+      decoration: BoxDecoration(
+        //stile della card
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black),
+      ),
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            //icona del carburante
+            'assets/icons/gas/fuel_pump.svg',
+            width: 30,
+            height: 30,
+            colorFilter: ColorFilter.mode(
+              _coloreCarburante(
+                prezzo.descCarburante,
+              ), //colore in base al carburante
+              BlendMode.srcIn,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment
+                  .start, //allignemento dei figli rispetto all'asse x di Column
+              children: [
+                Text(
+                  //nome del carburante
+                  prezzo.descCarburante,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                    fontFamily: 'DMSans',
+                  ),
+                ),
+                Text(
+                  //prezzo del carburante
+                  '${prezzo.prezzo.toStringAsFixed(3)} €',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Chakra Petch',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (trendLabel != null)
+            Column(
+              //trend del carburante (se esiste)
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (trendIcon != null)
+                  Icon(trendIcon, color: trendColor, size: 20),
+                Text(
+                  trendLabel,
+                  style: TextStyle(
+                    color: trendColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+//widget privato per il tab "INFO" della schermata di dettaglio di un benzinaio
+class _SezioneInfoBenzinaio extends StatefulWidget {
+  final Benzinaio station; //dati della stazione
+  final Color headerColor; //colore "primario"
+  final Color accentColor; //colore "secondario"
+
+  //costruttore del widget
+  const _SezioneInfoBenzinaio({
+    required this.station,
+    required this.headerColor,
+    required this.accentColor,
+  });
+
+  @override
+  State<_SezioneInfoBenzinaio> createState() => _SezioneInfoBenzinaioState();
+}
+
+//stato del widget _GasStationInfoTab
+class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
+  //repository per le chiamate al database
+  final BenzinaioRepository _repo = BenzinaioRepository();
+
+  //controller per il campo "Apertura"
+  final TextEditingController _aperturaController = TextEditingController();
+  //controller per il campo "Chiusura"
+  final TextEditingController _chiusuraController = TextEditingController();
+  //controller per il campo "Note e Descrizione"
+  final TextEditingController _noteController = TextEditingController();
+
+  bool _serviziIgienici = false; //booleano per i servizi igienici
+  bool _barRistorazione = false; //booleano per il bar/ristorazione
+  bool _editMode = false; //booleano per la modalità di modifica
+  bool _isLoading = true; //booleano per il caricamento iniziale dei dati
+  bool _isSaving = false; //booleano per il salvataggio in corso
+  String?
+  _infoId; //id della riga "info_benzinai" esistente (null se non ancora creata)
+
+  //funzione di inizializzazione del widget
+  @override
+  void initState() {
+    super.initState();
+    _caricaInfo();
+  }
+
+  //funzione di pulizia del widget (libero i controller dalla memoria)
+  @override
+  void dispose() {
+    _aperturaController.dispose();
+    _chiusuraController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  //funzione di caricamento delle informazioni aggiuntive del benzinaio
+  Future<void> _caricaInfo() async {
+    try {
+      final info = await _repo.fetchInfoByBenzinaio(widget.station.idImpianto);
+      if (!mounted) return;
+      setState(() {
+        if (info != null) {
+          _infoId = info.id;
+          _aperturaController.text = info.orarioApertura ?? '';
+          _chiusuraController.text = info.orarioChiusura ?? '';
+          _serviziIgienici = info.isBagno ?? false;
+          _barRistorazione = info.isBar ?? false;
+          _noteController.text = info.descEstesa ?? '';
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  //funzione che gestisce il salvataggio delle modifiche
+  Future<void> _onSalva() async {
+    //il salvataggio richiede che l'utente abbia effettuato il login
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Devi effettuare il login.')),
+      );
+      return;
+    }
+
+    final apStr = _aperturaController.text.trim();
+    final chStr = _chiusuraController.text.trim();
+
+    //gli orari sono obbligatori da inserire
+    if (apStr.isEmpty || chStr.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inserisci orario di apertura e chiusura.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final nuovaInfo = InfoBenzinaio(
+        id: _infoId,
+        idImpianto: widget.station.idImpianto,
+        idUtente: user.id,
+        orarioApertura: apStr,
+        orarioChiusura: chStr,
+        isBar: _barRistorazione,
+        isBagno: _serviziIgienici,
+        descEstesa: _noteController.text.trim(),
+      );
+
+      final salvata = await _repo.salvaInfoBenzinaio(nuovaInfo);
+      if (!mounted) return;
+      setState(() {
+        _infoId = salvata.id;
+        _editMode = false;
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Informazioni salvate.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Errore nel salvataggio delle informazioni.'),
+        ),
+      );
+    }
+  }
+
+  //funzione che gestisce la segnalazione di un'informazione errata,
+  //aprendo il client email con un messaggio precompilato
+  Future<void> _onSegnala() async {
+    final nome = widget.station.bandiera ?? 'Stazione sconosciuta';
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'info@fuelly.com',
+      queryParameters: {
+        'subject': 'Segnalazione Benzinaio: $nome',
+        'body': 'Problemi riscontrati: ',
+      },
+    );
+
+    final opened = await launchUrl(uri);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossibile aprire il client email.')),
+      );
+    }
+  }
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    final gestore = widget.station.gestore; //nome del gestore (se presente)
+
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF76FF03)),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0), //padding
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          //NOME DEL GESTORE (se presente)
+          if (gestore != null && gestore.trim().isNotEmpty) ...[
+            Text(
+              gestore.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Chakra Petch',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(width: 60, height: 3, color: widget.headerColor),
+            const SizedBox(height: 16),
+          ],
+
+          // --- CARD ORARI DI SERVIZIO ---
+          _InfoCard(
+            title: 'Orari di Servizio',
+            child: Row(
+              children: [
+                Expanded(
+                  child: _InfoTextField(
+                    controller: _aperturaController,
+                    label: 'Apertura',
+                    enabled: _editMode,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _InfoTextField(
+                    controller: _chiusuraController,
+                    label: 'Chiusura',
+                    enabled: _editMode,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- CARD SERVIZI ---
+          _InfoCard(
+            title: null,
+            child: Column(
+              children: [
+                _InfoSwitchRow(
+                  label: 'Servizi Igienici',
+                  value: _serviziIgienici,
+                  accentColor: widget.accentColor,
+                  onChanged: _editMode
+                      ? (val) => setState(() => _serviziIgienici = val)
+                      : null,
+                ),
+                const Divider(height: 24),
+                _InfoSwitchRow(
+                  label: 'Bar / Ristorazione',
+                  value: _barRistorazione,
+                  accentColor: widget.accentColor,
+                  onChanged: _editMode
+                      ? (val) => setState(() => _barRistorazione = val)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- CARD NOTE E DESCRIZIONE ---
+          _InfoCard(
+            title: null,
+            child: _InfoTextField(
+              controller: _noteController,
+              label: 'Note e Descrizione',
+              enabled: _editMode,
+              maxLines: 4,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // --- PULSANTI MODIFICA / SEGNALA / SALVA ---
+          Row(
+            children: [
+              //pulsante MODIFICA
+              TextButton.icon(
+                onPressed: () => setState(() => _editMode = !_editMode),
+                icon: const Icon(Icons.edit, size: 18, color: Colors.black87),
+                label: const Text(
+                  'MODIFICA',
+                  style: TextStyle(
+                    color: Colors.black87,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Chakra Petch',
+                  ),
+                ),
+              ),
+              const Spacer(),
+              //pulsante SEGNALA
+              ElevatedButton.icon(
+                onPressed: _onSegnala,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.warning_amber_rounded, size: 18),
+                label: const Text(
+                  'SEGNALA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Chakra Petch',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              //pulsante SALVA
+              ElevatedButton.icon(
+                onPressed: (_editMode && !_isSaving) ? _onSalva : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: widget.accentColor,
+                  foregroundColor: widget.headerColor,
+                  disabledBackgroundColor: widget.accentColor.withValues(
+                    alpha: 0.4,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  elevation: 0,
+                ),
+                icon: _isSaving
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF76FF03),
+                        ),
+                      )
+                    : const Icon(Icons.save, size: 18),
+                label: const Text(
+                  'SALVA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Chakra Petch',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+//widget privato per una "card" generica usata nel tab INFO (per gli orari di servizio, i servizi ect.)
+class _InfoCard extends StatelessWidget {
+  final String? title; //titolo della card (opzionale)
+  final Widget child; //contenuto della card
+
+  //costruttore del widget
+  const _InfoCard({required this.title, required this.child});
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        //stile della card
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Text(
+              title!,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                fontFamily: 'Chakra Petch',
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+//widget privato per un campo di testo del tab INFO
+class _InfoTextField extends StatelessWidget {
+  final TextEditingController controller; //controller del campo
+  final String label; //etichetta del campo
+  final bool enabled; //booleano che indica se il campo è modificabile
+  final int maxLines; //numero massimo di righe
+
+  //costruttore del widget
+  const _InfoTextField({
+    required this.controller,
+    required this.label,
+    required this.enabled,
+    this.maxLines = 1,
+  });
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      readOnly: !enabled, //se non in modifica, il campo è di sola lettura
+      maxLines: maxLines,
+      style: const TextStyle(
+        fontSize: 16,
+        color: Colors.black,
+        fontFamily: 'Chakra Petch',
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(
+          color: Colors.black54,
+          fontFamily: 'DMSans',
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Colors.black26),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Colors.black, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
+      ),
+    );
+  }
+}
+
+//widget privato per una riga "etichetta + switch" del tab INFO
+class _InfoSwitchRow extends StatelessWidget {
+  final String label; //etichetta dello switch
+  final bool value; //valore dello switch
+  final Color accentColor; //colore "secondario"
+  final ValueChanged<bool>? onChanged; //azione da eseguire al cambio di stato
+
+  //costruttore del widget
+  const _InfoSwitchRow({
+    required this.label,
+    required this.value,
+    required this.accentColor,
+    required this.onChanged,
+  });
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 15, fontFamily: 'DMSans')),
+        Switch(
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: Colors.black,
+          activeTrackColor: accentColor,
+        ),
+      ],
+    );
+  }
+}

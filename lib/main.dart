@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'core/supabase_config.dart';
-import 'models/gas_station_repository.dart';
-import 'models/ev_station_repository.dart';
-import 'models/gas_station.dart';
-import 'models/ev_station.dart';
+import 'database/supabase_config.dart';
+import 'models/benzinaio_repository.dart';
+import 'models/colonninaEV_repository.dart';
+import 'models/benzinaio.dart';
+import 'models/colonninaEV.dart';
 import 'view/maps_activity.dart';
 
 //funzione di ingresso dell'applicazione (main)
@@ -29,8 +29,8 @@ class MyApp extends StatefulWidget {
 
 //stato della "activity" principale, che gestisce la logica di caricamento dei dati e navigazione
 class _MyAppState extends State<MyApp> {
-  List<GasStation> _gasStations = []; //lista dei benzinai
-  List<EvStation> _evStations = []; //lista delle colonnine di ricarica
+  List<Benzinaio> _gasStations = []; //lista dei benzinai
+  List<ColonninaEV> _evStations = []; //lista delle colonnine di ricarica
   String?
   _errorMessage; //stringa per eventuali messaggi di errore durante il caricamento dei dati
   LatLng _userLocation = const LatLng(
@@ -52,24 +52,24 @@ class _MyAppState extends State<MyApp> {
       final position = await _determinePosition();
 
       //impostazione dei repository dei benzinai e colonnine di ricarica
-      final gasRepo = GasStationRepository();
-      final evRepo = EvStationRepository();
+      final gasRepo = BenzinaioRepository();
+      final evRepo = ColonninaEVRepository();
 
       //dai repository, richiamo i loro metodi di fetching al DB per ottenere i benzinai/colonnine vicine alla posizione dell'utente
       final results = await Future.wait([
-        gasRepo.fetchGasStationsNearby(
+        gasRepo.fetchBenzinaiVicini(
           lat: position.latitude,
           lon: position.longitude,
         ),
-        evRepo.fetchEvStationsNearby(
+        evRepo.fetchColonnineVicine(
           lat: position.latitude,
           lon: position.longitude,
         ),
       ]);
 
       //assegno i risultati ottenuti alle variabili di stato
-      _gasStations = results[0] as List<GasStation>;
-      _evStations = results[1] as List<EvStation>;
+      _gasStations = results[0] as List<Benzinaio>;
+      _evStations = results[1] as List<ColonninaEV>;
       _userLocation = LatLng(position.latitude, position.longitude);
 
       //se il widget è ancora attivo, passiamo alla schermata definita su maps_activity.dart

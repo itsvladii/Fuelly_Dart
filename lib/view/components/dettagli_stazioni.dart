@@ -49,7 +49,7 @@ Future<void> openGoogleMapsDirections(
 // ==========================================
 
 /// Widget per l'header della schermata di dettaglio.
-class StationDetailHeader extends StatelessWidget {
+class HeaderDettagliStazione extends StatelessWidget {
   final String title; //nome dell'impianto
   final String address; //indirizzo dell'impianto
   final String city; //citta dell'impianto
@@ -59,7 +59,7 @@ class StationDetailHeader extends StatelessWidget {
   final Color accentColor; //colore "secondario"
 
   //costruttore del widget
-  const StationDetailHeader({
+  const HeaderDettagliStazione({
     super.key,
     required this.title,
     required this.address,
@@ -160,13 +160,13 @@ class StationDetailHeader extends StatelessWidget {
 }
 
 /// Widget per il pulsante "Ottieni indicazioni" in basso.
-class GetDirectionsButton extends StatelessWidget {
+class BottoneOttieniIndicazioni extends StatelessWidget {
   final VoidCallback onPressed;
   final Color backgroundColor; //colore del pulsante
   final Color foregroundColor; //colore del testo
 
   //costruttore del widget
-  const GetDirectionsButton({
+  const BottoneOttieniIndicazioni({
     super.key,
     required this.onPressed,
     required this.backgroundColor,

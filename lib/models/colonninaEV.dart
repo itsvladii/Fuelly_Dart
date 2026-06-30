@@ -1,7 +1,7 @@
 //modello per le colonnine di ricarica delle macchine elettriche
 
 //classe che rappresenta un connettore di ricarica per auto elettriche
-class EvConnector {
+class ConnettoreEV {
   final String? tipo;
   final double? potenzaKw;
   final String? corrente;
@@ -9,7 +9,7 @@ class EvConnector {
   final int? quantita;
 
   //costruttore della classe (modo standard,per creare un oggetto da zero)
-  const EvConnector({
+  const ConnettoreEV({
     this.tipo,
     this.potenzaKw,
     this.corrente,
@@ -18,9 +18,9 @@ class EvConnector {
   });
 
   //factory per creare un oggetto EvConnector a partire da una mappa di dati (serializzazione)
-  factory EvConnector.fromMap(Map<String, dynamic> map) {
+  factory ConnettoreEV.fromMap(Map<String, dynamic> map) {
     //restituisco un oggetto EvConnector creato a partire dai dati presenti nella mappa
-    return EvConnector(
+    return ConnettoreEV(
       tipo: map['tipo'] as String?,
       potenzaKw: map['potenza'] != null
           ? (map['potenza'] as num).toDouble()
@@ -47,7 +47,7 @@ class EvConnector {
 }
 
 //classe che rappresenta una stazione di ricarica per auto elettriche
-class EvStation {
+class ColonninaEV {
   final int ocmId;
   final String? nome;
   final String? indirizzo;
@@ -58,10 +58,10 @@ class EvStation {
   final String? operatoreNome;
   final int? numPunti;
   final String? stato;
-  final List<EvConnector> connettori;
+  final List<ConnettoreEV> connettori;
 
   //costruttore della classe (modo standard,per creare un oggetto da zero)
-  const EvStation({
+  const ColonninaEV({
     required this.ocmId,
     this.nome,
     this.indirizzo,
@@ -76,18 +76,18 @@ class EvStation {
   });
 
   //factory per creare un oggetto EvStation a partire da una mappa di dati (serializzazione)
-  factory EvStation.fromMap(Map<String, dynamic> map) {
+  factory ColonninaEV.fromMap(Map<String, dynamic> map) {
     final rawConnettori =
         map['connettori']; //estraggo i dati dei connettori dalla mappa
     //creo una lista di oggetti EvConnector a partire dai dati dei connettori presenti nella mappa, se ci sono
-    final List<EvConnector> connettoriList = rawConnettori != null
+    final List<ConnettoreEV> connettoriList = rawConnettori != null
         ? (rawConnettori as List<dynamic>)
-              .map((c) => EvConnector.fromMap(c as Map<String, dynamic>))
+              .map((c) => ConnettoreEV.fromMap(c as Map<String, dynamic>))
               .toList()
         : [];
 
     //restituisco un oggetto EvStation creato a partire dai dati presenti nella mappa
-    return EvStation(
+    return ColonninaEV(
       ocmId: map['ocm_id'] as int,
       nome: map['nome'] as String?,
       indirizzo: map['indirizzo'] as String?,

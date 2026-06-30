@@ -1,8 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'ev_station.dart';
+import 'colonninaEV.dart';
 
 //repository per le colonnine di ricarica delle macchine elettriche
-class EvStationRepository {
+class ColonninaEVRepository {
   final SupabaseClient _client = Supabase
       .instance
       .client; //istanza del client Supabase per le chiamate al database
@@ -10,7 +10,7 @@ class EvStationRepository {
       10.0; //raggio in km per la ricerca delle colonnine vicine
 
   //funzione per ottenere le colonnine di ricarica vicine
-  Future<List<EvStation>> fetchEvStationsNearby({
+  Future<List<ColonninaEV>> fetchColonnineVicine({
     required double lat,
     required double lon,
   }) async {
@@ -24,7 +24,7 @@ class EvStationRepository {
     final List<dynamic> data = response as List<dynamic>;
     //restituisco la lista di oggetti EvStation creati a partire dai dati ottenuti dal database
     return data
-        .map((e) => EvStation.fromMap(e as Map<String, dynamic>))
+        .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
         .toList();
   }
 }

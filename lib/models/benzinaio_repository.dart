@@ -1,8 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'gas_station.dart';
+import 'benzinaio.dart';
 
 //repository per i distributori di benzina
-class GasStationRepository {
+class BenzinaioRepository {
   final SupabaseClient _client = Supabase
       .instance
       .client; //istanza del client Supabase per le chiamate al database
@@ -10,7 +10,7 @@ class GasStationRepository {
       10.0; //raggio in km per la ricerca dei distributori vicini
 
   //funzione per ottenere i distributori di benzina vicini
-  Future<List<GasStation>> fetchGasStationsNearby({
+  Future<List<Benzinaio>> fetchBenzinaiVicini({
     required double lat,
     required double lon,
   }) async {
@@ -24,13 +24,13 @@ class GasStationRepository {
     final List<dynamic> data = response as List<dynamic>;
     //restituisco la lista di oggetti GasStation creati a partire dai dati ottenuti dal database
     return data
-        .map((e) => GasStation.fromMap(e as Map<String, dynamic>))
+        .map((e) => Benzinaio.fromMap(e as Map<String, dynamic>))
         .toList();
   }
 
   //funzione per ottenere tutti i prezzi (sia self che servito) di un determinato impianto,
   //usata nella schermata di dettaglio per mostrare il prezzo corretto in base al toggle selezionato
-  Future<List<GasPrice>> fetchPrezziByImpianto(int idImpianto) async {
+  Future<List<PrezzoCarburante>> fetchPrezziByBenzinaio(int idImpianto) async {
     //interrogo direttamente la tabella "prezzi" filtrando per l'id dell'impianto richiesto
     final response = await _client
         .from('prezzi')
@@ -40,7 +40,7 @@ class GasStationRepository {
     final List<dynamic> data = response as List<dynamic>;
     //restituisco la lista di oggetti GasPrice creati a partire dai dati ottenuti dal database
     return data
-        .map((e) => GasPrice.fromMap(e as Map<String, dynamic>))
+        .map((e) => PrezzoCarburante.fromMap(e as Map<String, dynamic>))
         .toList();
   }
 
@@ -73,5 +73,29 @@ class GasStationRepository {
     return mediaData
         .map((e) => MediaRegionale.fromMap(e as Map<String, dynamic>))
         .toList();
+  }
+
+  //funzione di fetching delle info aggiuntive di un impianto (orari, bar, bagno, descrizione).
+  //se sono presenti più righe per lo stesso impianto, prendiamo l'ultima (la più recente)
+  Future<InfoBenzinaio?> fetchInfoByBenzinaio(int idImpianto) async {
+    final response = await _client
+        .from('info_benzinai')
+        .select()
+        .eq('idImpianto', idImpianto);
+
+    final List<dynamic> data = response as List<dynamic>;
+    if (data.isEmpty) return null;
+    return InfoBenzinaio.fromMap(data.last as Map<String, dynamic>);
+  }
+
+  //funzione di salvataggio (upsert) delle info aggiuntive di un impianto
+  Future<InfoBenzinaio> salvaInfoBenzinaio(InfoBenzinaio info) async {
+    final response = await _client
+        .from('info_benzinai')
+        .upsert(info.toMap())
+        .select()
+        .single();
+
+    return InfoBenzinaio.fromMap(response);
   }
 }

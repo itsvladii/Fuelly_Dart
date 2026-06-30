@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geocoding/geocoding.dart';
-import '../models/ev_station.dart';
-import '../models/gas_station.dart';
-import '../models/ev_station_repository.dart';
-import '../models/gas_station_repository.dart';
+import '../models/colonninaEV.dart';
+import '../models/benzinaio.dart';
+import '../models/colonninaEV_repository.dart';
+import '../models/benzinaio_repository.dart';
 import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
-import 'gas_station_detail_screen.dart';
-import 'ev_station_detail_screen.dart';
+import 'dettagli_benzinaio.dart';
+import 'dettagli_colonninaEV.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
-  final List<GasStation> gasStations; //lista di tutti i benzinai
-  final List<EvStation>
+  final List<Benzinaio> gasStations; //lista di tutti i benzinai
+  final List<ColonninaEV>
   evStations; //lista di tutte le colonnine di ricarica per le EV
   final LatLng userLocation; //coordinate della posizione dell'utente
 
@@ -41,8 +41,8 @@ class _MapsActivityState extends State<MapsActivity> {
   late BitmapDescriptor _evIcon; //png del marker per le colonnine
   String? _mapStyle; //stile della mappa (opzionale)
   GoogleMapController? _mapController; //controller della mappa
-  GasStation? _selectedGasStation; //benzinaio selezionato
-  EvStation? _selectedEvStation; //colonnina di ricarica EV selezionata
+  Benzinaio? _selectedGasStation; //benzinaio selezionato
+  ColonninaEV? _selectedEvStation; //colonnina di ricarica EV selezionata
   bool _showGas = true; //mostra i marker dei benzinai
   bool _showEv = true; //mostra i marker delle colonnine EV
   NavSection _selectedSection =
@@ -51,12 +51,12 @@ class _MapsActivityState extends State<MapsActivity> {
   final TextEditingController _searchController =
       TextEditingController(); //controller per la barra di ricerca
   bool _isSearching = false; // Per mostrare un indicatore di caricamento
-  late List<GasStation> _currentGasStations; // Liste locali modificabili
-  late List<EvStation> _currentEvStations; // Liste locali modificabili
-  final GasStationRepository _gasRepo =
-      GasStationRepository(); // Repository per i benzinai
-  final EvStationRepository _evRepo =
-      EvStationRepository(); // Repository per le colonnine EV
+  late List<Benzinaio> _currentGasStations; // Liste locali modificabili
+  late List<ColonninaEV> _currentEvStations; // Liste locali modificabili
+  final BenzinaioRepository _gasRepo =
+      BenzinaioRepository(); // Repository per i benzinai
+  final ColonninaEVRepository _evRepo =
+      ColonninaEVRepository(); // Repository per le colonnine EV
 
   bool _showSearchAreaButton =
       false; //booleano per mostrare il pulsante "cerca in questa area"
@@ -172,11 +172,11 @@ class _MapsActivityState extends State<MapsActivity> {
 
         //scarico i benzinai/colonnine vicine da Supabase nel luogo ricercato
         //TODO:da capire se effetivamente ha senso metterli qui
-        final newGas = await _gasRepo.fetchGasStationsNearby(
+        final newGas = await _gasRepo.fetchBenzinaiVicini(
           lat: loc.latitude,
           lon: loc.longitude,
         );
-        final newEv = await _evRepo.fetchEvStationsNearby(
+        final newEv = await _evRepo.fetchColonnineVicine(
           lat: loc.latitude,
           lon: loc.longitude,
         );
@@ -248,8 +248,8 @@ class _MapsActivityState extends State<MapsActivity> {
       final lon = _currentCameraCenter!.longitude;
 
       //scarico i benzinai/colonnine vicine alla posizione della camera
-      final newGas = await _gasRepo.fetchGasStationsNearby(lat: lat, lon: lon);
-      final newEv = await _evRepo.fetchEvStationsNearby(lat: lat, lon: lon);
+      final newGas = await _gasRepo.fetchBenzinaiVicini(lat: lat, lon: lon);
+      final newEv = await _evRepo.fetchColonnineVicine(lat: lat, lon: lon);
 
       //aggiorno lo stato e ricostruisco i marker
       setState(() {
@@ -288,7 +288,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata che "seleziona" un benzinaio
-  void _selectGasStation(GasStation station) {
+  void _selectGasStation(Benzinaio station) {
     //aggiorno lo stato dell'app, indicando il benzinaio selezionato
     setState(() {
       _selectedGasStation = station;
@@ -297,7 +297,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata che "seleziona" una colonnina di ricarica EV
-  void _selectEvStation(EvStation station) {
+  void _selectEvStation(ColonninaEV station) {
     //aggiorno lo stato dell'app, indicando la colonnina di ricarica EV selezionata
     setState(() {
       _selectedEvStation = station;
@@ -465,7 +465,7 @@ class _MapsActivityState extends State<MapsActivity> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => GasStationDetailScreen(
+              builder: (context) => DettagliBenzinaio(
                 station: station,
                 userLocation: widget.userLocation,
               ),
@@ -496,7 +496,7 @@ class _MapsActivityState extends State<MapsActivity> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => EvStationDetailScreen(
+            builder: (context) => DettagliColonninaEV(
               station: station,
               userLocation: widget.userLocation,
             ),
