@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'database/supabase_config.dart';
 import 'models/benzinaio_repository.dart';
 import 'models/colonninaEV_repository.dart';
 import 'models/benzinaio.dart';
 import 'models/colonninaEV.dart';
 import 'view/maps_activity.dart';
+import 'view/auth/login_screen.dart';
 
 //funzione di ingresso dell'applicazione (main)
 Future<void> main() async {
@@ -72,37 +74,50 @@ class _MyAppState extends State<MyApp> {
       _evStations = results[1] as List<ColonninaEV>;
       _userLocation = LatLng(position.latitude, position.longitude);
 
-      //se il widget è ancora attivo, passiamo alla schermata definita su maps_activity.dart
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          //passaggio a MapsActivity con i dati dei benzinai e colonnine di ricarica e la posizione dell'utente
-          MaterialPageRoute(
-            builder: (context) => MapsActivity(
-              gasStations: _gasStations,
-              evStations: _evStations,
-              userLocation: _userLocation,
-            ),
-          ),
-        );
-      }
+      //se il widget è ancora attivo, proseguo verso mappa o login
+      if (mounted) _proseguiDopoCaricamento();
     } catch (e) {
       setState(() {
         _errorMessage = 'Errore: $e';
       });
-      //anche in caso di errore, passa alla schermata definita su maps_activity.dart
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => MapsActivity(
-              gasStations: _gasStations,
-              evStations: _evStations,
-              userLocation: _userLocation,
-            ),
+      //anche in caso di errore, proseguo verso mappa o login
+      //(senza dati nearby precaricati, l'utente potrà comunque cercare manualmente)
+      if (mounted) _proseguiDopoCaricamento();
+    }
+  }
+
+  //metodo che, una volta caricati (o falliti) i dati, controlla se l'utente
+  //ha già una sessione attiva su Supabase: se sì salta direttamente alla mappa,
+  //altrimenti lo manda al login (esattamente come "isUserLoggedIn" in Splash.kt)
+  void _proseguiDopoCaricamento() {
+    final sessioneAttiva = Supabase.instance.client.auth.currentSession;
+
+    if (sessioneAttiva != null) {
+      //utente già loggato: vado direttamente alla mappa
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MapsActivity(
+            gasStations: _gasStations,
+            evStations: _evStations,
+            userLocation: _userLocation,
           ),
-        );
-      }
+        ),
+      );
+    } else {
+      //utente non loggato: vado al login, passando i dati già precaricati
+      //cosi LoginScreen potrà proseguire verso la mappa una volta autenticato
+      //(o se l'utente sceglie "Continua come ospite")
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => LoginScreen(
+            gasStations: _gasStations,
+            evStations: _evStations,
+            userLocation: _userLocation,
+          ),
+        ),
+      );
     }
   }
 

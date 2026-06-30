@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../models/benzinaio.dart';
+import '../../models/colonninaEV.dart';
+import '../maps_activity.dart';
+import 'auth_shared.dart';
+import 'register_screen.dart';
+
+//schermata di login
+class LoginScreen extends StatefulWidget {
+  final List<Benzinaio>? gasStations;
+  final List<ColonninaEV>? evStations;
+  final LatLng? userLocation;
+
+  const LoginScreen({
+    super.key,
+    this.gasStations,
+    this.evStations,
+    this.userLocation,
+  });
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  //controller per il campo email
+  final TextEditingController _emailController = TextEditingController();
+  //controller per il campo password
+  final TextEditingController _passwordController = TextEditingController();
+
+  bool _isLoading = false; //booleano per lo stato di caricamento
+
+  //booleano che indica se la schermata è stata aperta come "gate" iniziale
+  //(cioè se main.dart ci ha passato i dati già precaricati)
+  bool get _isStartupGate => widget.gasStations != null;
+
+  //funzione di pulizia del widget (libero i controller dalla memoria)
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  //funzione che prosegue verso la mappa (se siamo nel flusso di avvio)
+  //oppure chiude semplicemente la schermata di login
+  void _proceed({required bool loggedIn}) {
+    if (_isStartupGate) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => MapsActivity(
+            gasStations: widget.gasStations!,
+            evStations: widget.evStations!,
+            userLocation: widget.userLocation!,
+          ),
+        ),
+      );
+    } else {
+      Navigator.of(context).pop(loggedIn);
+    }
+  }
+
+  //funzione che gestisce il login manuale tramite email e password
+  Future<void> _login() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    //verifico che i campi siano popolati
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Inserisci email e password.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      //eseguo il login tramite Supabase
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Bentornato!')));
+      _proceed(loggedIn: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(authErrorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  //metodo principale di costruzione dell'UI
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: authBodyColor,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              //HEADER VERDE CON LOGO
+              const AuthHeader(),
+              const SizedBox(height: 28),
+
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    //TITOLO
+                    const AuthSectionTitle('ACCEDI CON IL TUO ACCOUNT'),
+                    const SizedBox(height: 28),
+
+                    //CAMPO EMAIL
+                    AuthTextField(
+                      controller: _emailController,
+                      hint: 'Email',
+                      icon: Icons.alternate_email,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 16),
+
+                    //CAMPO PASSWORD
+                    AuthTextField(
+                      controller: _passwordController,
+                      hint: 'Password',
+                      icon: Icons.shield_outlined,
+                      isPassword: true,
+                    ),
+                    const SizedBox(height: 24),
+
+                    //PULSANTE ACCEDI
+                    AuthPrimaryButton(
+                      label: 'Accedi',
+                      isLoading: _isLoading,
+                      onPressed: _login,
+                    ),
+                    const SizedBox(height: 8),
+
+                    //LINK ALLA REGISTRAZIONE
+                    Center(
+                      child: AuthSwitchLink(
+                        prefixText: 'Non hai un account? ',
+                        actionText: 'Registrati!',
+                        onPressed: _isLoading
+                            ? null
+                            : () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (context) => RegisterScreen(
+                                      gasStations: widget.gasStations,
+                                      evStations: widget.evStations,
+                                      userLocation: widget.userLocation,
+                                    ),
+                                  ),
+                                );
+                              },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Divider(color: Colors.black12),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
