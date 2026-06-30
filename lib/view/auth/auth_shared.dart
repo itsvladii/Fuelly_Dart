@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 // ==========================================
 // COSTANTI DI STILE CONDIVISE DALLE SCHERMATE DI AUTENTICAZIONE
-// (header verde scuro arrotondato + corpo bianco, come nella versione Kotlin)
+// (header verde scuro arrotondato + corpo bianco)
 // ==========================================
-
 const Color authHeaderColor = Color(0xFF002821); //verde scuro dell'header
-const Color authAccentColor = Color(0xFFE0FF1A); //giallo-verde "brand"
+const Color authAccentColor = Color(
+  0xFFE0FF1A,
+); //giallo-verde (colore secondario)
 const Color authBodyColor = Colors.white; //sfondo del corpo della schermata
 const Color authBorderColor = Color(0xFF1A1A1A); //bordo nero dei campi/pulsanti
 
@@ -19,16 +20,20 @@ class AuthHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 56),
+      width: double
+          .infinity, //larghezza al max (infinity indica la larghezza massima che il widget padre può consentire)
+      padding: const EdgeInsets.symmetric(vertical: 56), //padding
       decoration: const BoxDecoration(
+        //stile del container
         color: authHeaderColor,
         borderRadius: BorderRadius.only(
+          //arrotondamento
           bottomLeft: Radius.circular(40),
           bottomRight: Radius.circular(40),
         ),
       ),
       child: const Center(
+        //testo FUELLY centrato
         child: Text(
           'FUELLY',
           style: TextStyle(
@@ -44,8 +49,7 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
-/// Titolo di sezione (es. "ACCEDI CON IL TUO ACCOUNT"), in stile
-/// bold/corsivo coerente con il resto del brand.
+/// Titolo di sezione (es. "ACCEDI CON IL TUO ACCOUNT")
 class AuthSectionTitle extends StatelessWidget {
   final String text;
 
@@ -68,9 +72,7 @@ class AuthSectionTitle extends StatelessWidget {
   }
 }
 
-/// Campo di testo outlined su sfondo bianco con bordo nero arrotondato,
-/// icona a sinistra e (per le password) pulsante per mostrare/nascondere
-/// il testo inserito.
+///textbox usata per inserire i dati di accesso (email e password)
 class AuthTextField extends StatefulWidget {
   final TextEditingController controller; //controller del campo
   final String hint; //placeholder del campo
@@ -92,6 +94,7 @@ class AuthTextField extends StatefulWidget {
   State<AuthTextField> createState() => _AuthTextFieldState();
 }
 
+///stato dell'AuthTextField
 class _AuthTextFieldState extends State<AuthTextField> {
   bool _obscured = true; //booleano per nascondere/mostrare la password
 
@@ -99,15 +102,25 @@ class _AuthTextFieldState extends State<AuthTextField> {
   @override
   Widget build(BuildContext context) {
     return TextField(
+      //textbox
       controller: widget.controller,
-      obscureText: widget.isPassword && _obscured,
-      keyboardType: widget.keyboardType,
-      style: const TextStyle(color: Colors.black, fontFamily: 'DMSans'),
+      obscureText:
+          widget.isPassword &&
+          _obscured, //oscurare il testo o meno in base all valore di _obscured e isPassword
+      keyboardType: widget
+          .keyboardType, //tipo di tastiera da mostrare (se completa o quella con soli numeri)
+      style: const TextStyle(
+        color: Colors.black,
+        fontFamily: 'DMSans',
+      ), //stile del font
       decoration: InputDecoration(
+        //stile della textbox
         hintText: widget.hint,
         hintStyle: const TextStyle(color: Colors.black45, fontFamily: 'DMSans'),
         prefixIcon: Icon(widget.icon, color: Colors.black87, size: 22),
-        suffixIcon: widget.isPassword
+        suffixIcon:
+            widget
+                .isPassword //icona da mettere alla fine del campo
             ? IconButton(
                 icon: Icon(
                   _obscured
@@ -115,15 +128,18 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       : Icons.visibility_off_outlined,
                   color: Colors.black54,
                 ),
-                onPressed: () => setState(() => _obscured = !_obscured),
+                onPressed: () => setState(
+                  () => _obscured = !_obscured,
+                ), //cambia lo stato di _obscured se viene cliccato l'ìcona
               )
-            : null,
+            : null, //se non è un campo password, non mostro alcuna icona alla fine
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Colors.white, //colore di sfondo
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: authBorderColor),
         ),
+        //vari bordi della textbox in base allo stato (normale, cliccato ect.)
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: authBorderColor),
@@ -132,6 +148,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
           borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: authBorderColor, width: 1.5),
         ),
+        //padding interno alla textbox
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
           vertical: 16,
@@ -141,8 +158,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
   }
 }
 
-/// Pulsante principale (pieno, colore accent) usato per le azioni di
-/// login/registrazione, con stato di caricamento integrato.
+///pulsante di "submit" del login/registrazione
 class AuthPrimaryButton extends StatelessWidget {
   final String label; //testo del pulsante
   final VoidCallback? onPressed; //azione da eseguire al click
@@ -163,7 +179,8 @@ class AuthPrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: 54,
       child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
+        onPressed: isLoading ? null : onPressed, //azione al click
+        //stile del pulsante
         style: ElevatedButton.styleFrom(
           backgroundColor: authAccentColor,
           foregroundColor: Colors.black,
@@ -173,6 +190,7 @@ class AuthPrimaryButton extends StatelessWidget {
           ),
           elevation: 0,
         ),
+        //contenuto del pulsante (se si carica, mostro un loader, altrimenti mostro il testo)
         child: isLoading
             ? const SizedBox(
                 width: 22,
@@ -195,112 +213,7 @@ class AuthPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Pulsante outlined per l'accesso/registrazione con Google, con il logo
-/// "G" multicolore disegnato a mano (senza dipendere da asset esterni).
-class AuthGoogleButton extends StatelessWidget {
-  final String label; //testo del pulsante
-  final VoidCallback? onPressed; //azione da eseguire al click
-
-  //costruttore del widget
-  const AuthGoogleButton({super.key, required this.label, this.onPressed});
-
-  //metodo principale di costruzione dell'UI
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.black,
-          side: const BorderSide(color: authBorderColor),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const _GoogleLogo(size: 20),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-                fontFamily: 'DMSans',
-                color: Colors.black,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-//widget privato che disegna la "G" multicolore di Google senza asset esterni
-class _GoogleLogo extends StatelessWidget {
-  final double size;
-  const _GoogleLogo({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _GoogleLogoPainter()),
-    );
-  }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double r = size.width / 2;
-    final Offset center = Offset(r, r);
-    final double strokeWidth = size.width * 0.22;
-    final Rect rect = Rect.fromCircle(
-      center: center,
-      radius: r - strokeWidth / 2,
-    );
-
-    void drawArc(double startDeg, double sweepDeg, Color color) {
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.butt;
-      canvas.drawArc(
-        rect,
-        startDeg * 3.1415926535 / 180,
-        sweepDeg * 3.1415926535 / 180,
-        false,
-        paint,
-      );
-    }
-
-    //i quattro archi colorati del logo Google ("G")
-    drawArc(-45, 90, const Color(0xFF4285F4)); //blu
-    drawArc(45, 90, const Color(0xFF34A853)); //verde
-    drawArc(135, 70, const Color(0xFFFBBC05)); //giallo
-    drawArc(205, 110, const Color(0xFFEA4335)); //rosso
-
-    //barretta orizzontale della "G"
-    final barPaint = Paint()..color = const Color(0xFF4285F4);
-    canvas.drawRect(
-      Rect.fromLTWH(r, r - strokeWidth / 2, r * 0.95, strokeWidth),
-      barPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Link testuale centrato usato per passare da login a registrazione
-/// (e viceversa), con la parte finale evidenziata in grassetto.
+///link testuale centrato usato per passare da login a registrazione (e viceversa)
 class AuthSwitchLink extends StatelessWidget {
   final String prefixText; //es. "Non hai un account? "
   final String actionText; //es. "Registrati!"

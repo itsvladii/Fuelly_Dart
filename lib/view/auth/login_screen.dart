@@ -11,21 +11,24 @@ import 'register_screen.dart';
 
 //schermata di login
 class LoginScreen extends StatefulWidget {
-  final List<Benzinaio>? gasStations;
-  final List<ColonninaEV>? evStations;
+  final List<Benzinaio>? listaBenzinai; //lista benzinai
+  final List<ColonninaEV>? listaColonnine; //lista colonnine EV
   final LatLng? userLocation;
 
+  //costruttore del widget
   const LoginScreen({
     super.key,
-    this.gasStations,
-    this.evStations,
+    this.listaBenzinai,
+    this.listaColonnine,
     this.userLocation,
   });
 
+  //stato del widget
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+//stato dell'LoginScreen
 class _LoginScreenState extends State<LoginScreen> {
   //controller per il campo email
   final TextEditingController _emailController = TextEditingController();
@@ -34,9 +37,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isLoading = false; //booleano per lo stato di caricamento
 
-  //booleano che indica se la schermata è stata aperta come "gate" iniziale
-  //(cioè se main.dart ci ha passato i dati già precaricati)
-  bool get _isStartupGate => widget.gasStations != null;
+  //verifico se ho la lista di benzinai e colonnine gia carica (questo indica che la schermata di login è caricata dopo lo splash)
+  //ci permette di passare da login alla mappa con la lista di stazioni gia caricata dallo splash
+  bool get _isStartupGate =>
+      widget.listaBenzinai != null && widget.listaColonnine != null;
 
   //funzione di pulizia del widget (libero i controller dalla memoria)
   @override
@@ -46,15 +50,16 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  //funzione che prosegue verso la mappa (se siamo nel flusso di avvio)
+  //funzione privata che prosegue verso la mappa (se siamo nel flusso di avvio)
   //oppure chiude semplicemente la schermata di login
-  void _proceed({required bool loggedIn}) {
+  void _passaMappa({required bool loggedIn}) {
     if (_isStartupGate) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
+          //passo alla MapsActivity
           builder: (context) => MapsActivity(
-            gasStations: widget.gasStations!,
-            evStations: widget.evStations!,
+            gasStations: widget.listaBenzinai!,
+            evStations: widget.listaColonnine!,
             userLocation: widget.userLocation!,
           ),
         ),
@@ -64,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  //funzione che gestisce il login manuale tramite email e password
+  //funzione privata che gestisce il login manuale tramite email e password
   Future<void> _login() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -86,10 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Bentornato!')));
-      _proceed(loggedIn: true);
+      _passaMappa(loggedIn: true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -103,6 +105,18 @@ class _LoginScreenState extends State<LoginScreen> {
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Color(
+          0xFF002821,
+        ), //status bar trasparente (solo in Android)
+        statusBarIconBrightness:
+            Brightness.light, //icone in light mode (solo in Android)
+        statusBarBrightness:
+            Brightness.dark, //status bar in dark mode (solo in iOS)
+      ),
+    );
+
     return Scaffold(
       backgroundColor: authBodyColor,
       body: SafeArea(
@@ -157,11 +171,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _isLoading
                             ? null
                             : () {
+                                //se ho cliccato Registrati, passo alla schermata di registrazione
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
                                     builder: (context) => RegisterScreen(
-                                      gasStations: widget.gasStations,
-                                      evStations: widget.evStations,
+                                      gasStations: widget.listaBenzinai,
+                                      evStations: widget.listaColonnine,
                                       userLocation: widget.userLocation,
                                     ),
                                   ),

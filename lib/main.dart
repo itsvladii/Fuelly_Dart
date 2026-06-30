@@ -112,8 +112,8 @@ class _MyAppState extends State<MyApp> {
         context,
         MaterialPageRoute(
           builder: (context) => LoginScreen(
-            gasStations: _gasStations,
-            evStations: _evStations,
+            listaBenzinai: _gasStations,
+            listaColonnine: _evStations,
             userLocation: _userLocation,
           ),
         ),

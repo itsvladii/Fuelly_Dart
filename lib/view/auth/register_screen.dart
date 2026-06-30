@@ -7,14 +7,13 @@ import '../../models/colonninaEV.dart';
 import 'auth_shared.dart';
 import 'login_screen.dart';
 
-//schermata di registrazione (equivalente Flutter di RegistrazioneActivity.kt).
-//Accetta gli stessi parametri opzionali "di avvio" di LoginScreen, in modo
-//da poterli propagare quando si torna alla schermata di login.
+//schermata di registrazione
 class RegisterScreen extends StatefulWidget {
-  final List<Benzinaio>? gasStations;
-  final List<ColonninaEV>? evStations;
-  final LatLng? userLocation;
+  final List<Benzinaio>? gasStations; //lista benzinai
+  final List<ColonninaEV>? evStations; //lista colonnine EV
+  final LatLng? userLocation; //localizzazione dell'utente
 
+  //costruttore del widget
   const RegisterScreen({
     super.key,
     this.gasStations,
@@ -22,6 +21,7 @@ class RegisterScreen extends StatefulWidget {
     this.userLocation,
   });
 
+  //stato del widget
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -59,7 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    //verifico che la password sia di almeno 6 caratteri (stesso vincolo della versione Kotlin)
+    //verifico che la password sia di almeno 6 caratteri
     if (password.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -72,7 +72,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
     try {
       //registro l'utente tramite Supabase, salvando il nome nei metadati
-      //(stessa logica di "full_name" usata in RegistrazioneActivity.kt)
       await Supabase.instance.client.auth.signUp(
         email: email,
         password: password,
@@ -89,8 +88,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => LoginScreen(
-            gasStations: widget.gasStations,
-            evStations: widget.evStations,
+            listaBenzinai: widget.gasStations,
+            listaColonnine: widget.evStations,
             userLocation: widget.userLocation,
           ),
         ),
@@ -170,11 +169,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: _isLoading
                             ? null
                             : () {
+                                //se ho cliccato Accedi, passo alla schermata di login
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
                                     builder: (context) => LoginScreen(
-                                      gasStations: widget.gasStations,
-                                      evStations: widget.evStations,
+                                      listaBenzinai: widget.gasStations,
+                                      listaColonnine: widget.evStations,
                                       userLocation: widget.userLocation,
                                     ),
                                   ),
