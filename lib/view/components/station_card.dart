@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
 class StationCard extends StatelessWidget {
   final String title;
@@ -113,29 +113,30 @@ class StationCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16), //spazio tra il titolo e il logo
-            SizedBox(
-              width: 100,
-              height: 100,
-              child:
-                  logoAsset!.toLowerCase().endsWith(
-                    '.svg',
-                  ) //se il logo è SVG, uso SvgPicture altrimenti Image
-                  ? SvgPicture.asset(
-                      logoAsset!,
-                      fit: BoxFit.scaleDown,
-                      //costruttore del placeholder durante il caricamento del logo
-                      placeholderBuilder: (context) => Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white10,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    )
-                  : Image.asset(logoAsset!, fit: BoxFit.contain),
-            ),
+            SizedBox(width: 100, height: 100, child: _buildLogo()),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildLogo() {
+    final asset = logoAsset;
+    if (asset == null) {
+      // Se non c'è un logo, mostra un box vuoto o un placeholder.
+      return const SizedBox.shrink();
+    }
+
+    if (asset.toLowerCase().endsWith('.svg')) {
+      // È un SVG, usa VectorGraphic.
+      // Sostituisce .svg con .vec per usare l'asset compilato.
+      return VectorGraphic(
+        loader: AssetBytesLoader(asset.replaceAll('.svg', '.vec')),
+        fit: BoxFit.scaleDown,
+      );
+    } else {
+      // È un PNG o altro formato immagine
+      return Image.asset(asset, fit: BoxFit.contain);
+    }
   }
 }

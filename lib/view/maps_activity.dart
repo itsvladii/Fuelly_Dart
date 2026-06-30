@@ -8,8 +8,8 @@ import '../models/colonninaEV_repository.dart';
 import '../models/benzinaio_repository.dart';
 import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
-import 'dettagli_benzinaio.dart';
-import 'dettagli_colonninaEV.dart';
+import './dettagli/dettagli_benzinaio.dart';
+import './dettagli/dettagli_colonninaEV.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa

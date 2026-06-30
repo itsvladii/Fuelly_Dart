@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
 // ==========================================
 // METODI PRIVATI DI UTILITA'
@@ -136,26 +136,32 @@ class HeaderDettagliStazione extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.centerRight,
-                child:
-                    logoAsset!.endsWith(
-                      '.svg',
-                    ) //se il logo è un file svg, usiamo SvgPicture, altrimenti usiamo Image
-                    ? SvgPicture.asset(
-                        logoAsset!,
-                        fit: BoxFit.contain,
-                        placeholderBuilder: (context) => Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white10,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      )
-                    : Image.asset(logoAsset!, fit: BoxFit.contain),
+                child: _buildLogo(),
               ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildLogo() {
+    final asset = logoAsset;
+    if (asset == null) {
+      // Se non c'è un logo, mostra un box vuoto o un placeholder.
+      return const SizedBox.shrink();
+    }
+
+    if (asset.toLowerCase().endsWith('.svg')) {
+      // È un SVG, usa VectorGraphic.
+      // Sostituisce .svg con .vec per usare l'asset compilato.
+      return VectorGraphic(
+        loader: AssetBytesLoader(asset.replaceAll('.svg', '.vec')),
+        fit: BoxFit.contain,
+      );
+    } else {
+      // È un PNG o altro formato immagine
+      return Image.asset(asset, fit: BoxFit.contain);
+    }
   }
 }
 

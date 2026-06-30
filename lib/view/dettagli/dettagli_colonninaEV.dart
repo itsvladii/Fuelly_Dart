@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import '../models/colonninaEV.dart';
-import 'components/dettagli_stazioni.dart';
+import 'package:vector_graphics/vector_graphics.dart';
+import '../../models/colonninaEV.dart';
+import '../components/dettagli_stazioni.dart';
 import 'package:share_plus/share_plus.dart';
 
 // ==========================================
@@ -257,8 +257,10 @@ class _ListaConnettoriEV extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment
             .center, //allignemento dei figli rispetto all'asse y di Row
         children: [
-          SvgPicture.asset(
-            connector.iconAsset,
+          VectorGraphic(
+            loader: AssetBytesLoader(
+              connector.iconAsset.replaceAll('.svg', '.vec'),
+            ),
             width: 30,
             height: 30,
             colorFilter: const ColorFilter.mode(

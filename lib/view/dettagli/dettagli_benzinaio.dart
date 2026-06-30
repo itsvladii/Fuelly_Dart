@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
-import '../models/benzinaio.dart';
-import '../models/benzinaio_repository.dart';
-import 'components/dettagli_stazioni.dart';
+import '../../models/benzinaio.dart';
+import '../../models/benzinaio_repository.dart';
+import '../components/dettagli_stazioni.dart';
 
 /// Metodo di utilità per associare ad ogni tipo di carburante un colore.
 Color _coloreCarburante(String nome) {
@@ -393,15 +393,12 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
       ),
       child: Row(
         children: [
-          SvgPicture.asset(
-            //icona del carburante
-            'assets/icons/gas/fuel_pump.svg',
+          VectorGraphic(
+            loader: const AssetBytesLoader('assets/icons/gas/fuel_pump.vec'),
             width: 30,
             height: 30,
             colorFilter: ColorFilter.mode(
-              _coloreCarburante(
-                prezzo.descCarburante,
-              ), //colore in base al carburante
+              _coloreCarburante(prezzo.descCarburante),
               BlendMode.srcIn,
             ),
           ),
