@@ -118,7 +118,7 @@ class _MapsActivityState extends State<MapsActivity> {
             markerId: MarkerId('gas_${station.idImpianto}'),
             position: LatLng(station.latitudine, station.longitudine),
             icon: _markerGas,
-            onTap: () => _selectGasStation(station),
+            onTap: () => _selezionaBenzinaio(station),
           ),
         );
       }
@@ -132,7 +132,7 @@ class _MapsActivityState extends State<MapsActivity> {
             markerId: MarkerId('ev_${station.ocmId}'),
             position: LatLng(station.latitudine, station.longitudine),
             icon: _markerEV,
-            onTap: () => _selectEvStation(station),
+            onTap: () => _selezionaColonninaEV(station),
           ),
         );
       }
@@ -142,7 +142,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata asincrona che effettua la ricerca dato un input dalla barra di ricerca
-  Future<void> _searchPlace(String query) async {
+  Future<void> _ricercaLuogo(String query) async {
     if (query.isEmpty) return; //se la query è vuota, finisco qui
 
     //chiudo la tastiera
@@ -185,7 +185,7 @@ class _MapsActivityState extends State<MapsActivity> {
         setState(() {
           _currentGasStations = newGas;
           _currentEvStations = newEv;
-          _clearSelection(); //chiudo eventuali card aperte
+          _rimuoviSelezioneStazione(); //chiudo eventuali card aperte
         });
         _buildMarkers(); //richiamo la funzione di costruzione dei marker
       }
@@ -232,7 +232,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata asincrona per la ricerca data la posizone della camera della mappa
-  Future<void> _searchInCurrentArea() async {
+  Future<void> _ricercaInArea() async {
     if (_currentCameraCenter == null) {
       return;
     } //se non è settato il centro della camera, finisco qui
@@ -255,7 +255,7 @@ class _MapsActivityState extends State<MapsActivity> {
       setState(() {
         _currentGasStations = newGas;
         _currentEvStations = newEv;
-        _clearSelection();
+        _rimuoviSelezioneStazione();
       });
       _buildMarkers();
     } catch (e) {
@@ -268,31 +268,33 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata utilizzato per filtrare i marker che non sono dei benzinai
-  void _toggleShowGas() {
+  void _toggleMostraBenzinai() {
     setState(() {
       _mostraBenzinai =
           !_mostraBenzinai; //cambio lo stato del filtro per i benzinai
       // pulisco eventuale selezione tra i tipi
-      if (!_mostraBenzinai && _benzinaioSelezionato != null)
+      if (!_mostraBenzinai && _benzinaioSelezionato != null) {
         _benzinaioSelezionato = null;
+      }
       _buildMarkers();
     });
   }
 
   //funzione privata utilizzato per filtrare i marker che non sono delle colonnine elettriche
-  void _toggleShowEv() {
+  void _toggleMostraColonnine() {
     setState(() {
       _mostraColonnineEV =
           !_mostraColonnineEV; //cambio lo stato del filtro per le colonnine EV
       // pulisco eventuale selezione tra i tipi
-      if (!_mostraColonnineEV && _colonninaSelezionata != null)
+      if (!_mostraColonnineEV && _colonninaSelezionata != null) {
         _colonninaSelezionata = null;
+      }
       _buildMarkers();
     });
   }
 
   //funzione privata che "seleziona" un benzinaio
-  void _selectGasStation(Benzinaio station) {
+  void _selezionaBenzinaio(Benzinaio station) {
     //aggiorno lo stato dell'app, indicando il benzinaio selezionato
     setState(() {
       _benzinaioSelezionato = station;
@@ -301,7 +303,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione privata che "seleziona" una colonnina di ricarica EV
-  void _selectEvStation(ColonninaEV station) {
+  void _selezionaColonninaEV(ColonninaEV station) {
     //aggiorno lo stato dell'app, indicando la colonnina di ricarica EV selezionata
     setState(() {
       _colonninaSelezionata = station;
@@ -311,7 +313,7 @@ class _MapsActivityState extends State<MapsActivity> {
 
   //funzione privata che pulisce la selezione di un benzinaio o di una colonnina di ricarica EV
   //(usata per "togliere" la card quando clicco la mappa)
-  void _clearSelection() {
+  void _rimuoviSelezioneStazione() {
     //aggiorno lo stato della mappa, indicando che non ci sono stazioni selezionate
     setState(() {
       _benzinaioSelezionato = null;
@@ -325,7 +327,7 @@ class _MapsActivityState extends State<MapsActivity> {
   }
 
   //funzione asincrona privata che sposta la camera della mappa alla posizone dell'utente
-  Future<void> _goToUserLocation() async {
+  Future<void> _vaiPosizioneUtente() async {
     if (_mapController == null) return;
     //se il mapController è definito, sposto la camera alla posizione dell'utente
     await _mapController!.animateCamera(
@@ -367,7 +369,7 @@ class _MapsActivityState extends State<MapsActivity> {
             onMapCreated: _onMapCreated, //azione da effettuare a mappa caricata
             //(_) indica che non passiamo nulla alla funzione (funzione anonima)
             onTap: (_) =>
-                _clearSelection(), //azione da effetuare a mappa cliccata
+                _rimuoviSelezioneStazione(), //azione da effetuare a mappa cliccata
             initialCameraPosition: CameraPosition(
               //posizione iniziale della "camera" della mappa
               target: _center,
@@ -400,28 +402,28 @@ class _MapsActivityState extends State<MapsActivity> {
           _MapSearchBar(
             controller: _searchController,
             isSearching: _isSearching,
-            onSubmitted: _searchPlace,
+            onSubmitted: _ricercaLuogo,
           ),
 
           //FAB PER FILTRAGGIO MARKER
           _FilterButtons(
             showGas: _mostraBenzinai,
             showEv: _mostraColonnineEV,
-            onToggleGas: _toggleShowGas,
-            onToggleEv: _toggleShowEv,
+            onToggleGas: _toggleMostraBenzinai,
+            onToggleEv: _toggleMostraColonnine,
           ),
 
           //PULSANTE "CERCA IN QUESTA AREA"
           _SearchAreaButton(
             showButton: _showSearchAreaButton,
             hasSelection: hasSelection,
-            onPressed: _searchInCurrentArea,
+            onPressed: _ricercaInArea,
           ),
 
           //FAB PER RIPOSIZIONE MAPPA ALLA POSIZIONE DELL'UTENTE
-          _GoToUserLocationButton(
+          _PulsanteVaiPosizioneUtente(
             hasSelection: hasSelection,
-            onPressed: _goToUserLocation,
+            onPressed: _vaiPosizioneUtente,
           ),
 
           //CARD DETTAGLI DEL MARKER SELEZIONATO
@@ -463,7 +465,7 @@ class _MapsActivityState extends State<MapsActivity> {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
-                          SavedScreen(userLocation: widget.userLocation),
+                          SalvatiActivity(userLocation: widget.userLocation),
                     ),
                   );
                   if (mounted) {
@@ -719,11 +721,11 @@ class _SearchAreaButton extends StatelessWidget {
 }
 
 //Widget privato per il pulsante "Vai alla posizione utente"
-class _GoToUserLocationButton extends StatelessWidget {
+class _PulsanteVaiPosizioneUtente extends StatelessWidget {
   final bool hasSelection; // Controlla se c'è una card attiva
   final VoidCallback onPressed; // L'azione da lanciare al click
 
-  const _GoToUserLocationButton({
+  const _PulsanteVaiPosizioneUtente({
     required this.hasSelection,
     required this.onPressed,
   });

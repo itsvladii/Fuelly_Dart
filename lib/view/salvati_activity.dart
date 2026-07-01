@@ -6,7 +6,6 @@ import '../models/benzinaio.dart';
 import '../models/benzinaio_repository.dart';
 import '../models/colonninaEV.dart';
 import '../models/colonninaEV_repository.dart';
-import 'auth/login_screen.dart';
 import 'components/bottom_navbar.dart';
 import 'components/station_card.dart';
 import 'dettagli/dettagli_benzinaio.dart';
@@ -14,26 +13,26 @@ import 'dettagli/dettagli_colonninaEV.dart';
 import 'profilo_activity.dart';
 
 //enum che rappresenta il tipo di stazioni mostrate nella schermata Salvati
-enum _SavedTab { benzinai, ev }
+enum _SezioniSalvati { benzinai, ev }
 
 //schermata "Salvati": mostra i benzinai/colonnine salvati dall'utente,
 //con un toggle per passare dall'uno all'altro (equivalente di SalvatiFragment.kt)
-class SavedScreen extends StatefulWidget {
+class SalvatiActivity extends StatefulWidget {
   final LatLng userLocation; //necessaria per aprire le schermate di dettaglio
 
-  const SavedScreen({super.key, required this.userLocation});
+  const SalvatiActivity({super.key, required this.userLocation});
 
   @override
-  State<SavedScreen> createState() => _SavedScreenState();
+  State<SalvatiActivity> createState() => _SalvatiActivityState();
 }
 
-class _SavedScreenState extends State<SavedScreen> {
+class _SalvatiActivityState extends State<SalvatiActivity> {
   final BenzinaioRepository _gasRepo = BenzinaioRepository();
   final ColonninaEVRepository _evRepo = ColonninaEVRepository();
 
-  _SavedTab _selectedTab = _SavedTab.benzinai; //tab attualmente selezionata
+  _SezioniSalvati _tabSelezionato =
+      _SezioniSalvati.benzinai; //tab attualmente selezionata
   bool _isLoading = true; //booleano per lo stato di caricamento
-  String? _errorMessage; //messaggio di errore (se presente)
 
   List<Benzinaio> _benzinaiSalvati = [];
   List<ColonninaEV> _colonnineSalvate = [];
@@ -56,7 +55,6 @@ class _SavedScreenState extends State<SavedScreen> {
 
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
     });
 
     try {
@@ -74,7 +72,6 @@ class _SavedScreenState extends State<SavedScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Errore nel caricamento dei salvati.';
         _isLoading = false;
       });
     }
@@ -94,7 +91,6 @@ class _SavedScreenState extends State<SavedScreen> {
             Brightness.dark, //status bar in dark mode (solo in iOS)
       ),
     );
-    final user = Supabase.instance.client.auth.currentUser;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -104,24 +100,20 @@ class _SavedScreenState extends State<SavedScreen> {
             child: Column(
               children: [
                 //HEADER VERDE CON TITOLO E TOGGLE
-                _SavedHeader(
-                  selectedTab: _selectedTab,
-                  onTabSelected: (tab) => setState(() => _selectedTab = tab),
+                _HeaderSalvati(
+                  selectedTab: _tabSelezionato,
+                  onTabSelected: (tab) => setState(() => _tabSelezionato = tab),
                 ),
 
                 //CONTENUTO (lista o stato vuoto/non loggato)
                 Expanded(
-                  child: user == null
-                      ? _buildLoggedOutState()
-                      : _isLoading
+                  child: _isLoading
                       ? const Center(child: CircularProgressIndicator())
-                      : _errorMessage != null
-                      ? Center(child: Text(_errorMessage!))
                       : RefreshIndicator(
                           onRefresh: _caricaSalvati,
-                          child: _selectedTab == _SavedTab.benzinai
-                              ? _buildGasList()
-                              : _buildEvList(),
+                          child: _tabSelezionato == _SezioniSalvati.benzinai
+                              ? _buildListaBenzinaiSalvati()
+                              : _buildColonnineSalvate(),
                         ),
                 ),
               ],
@@ -156,57 +148,10 @@ class _SavedScreenState extends State<SavedScreen> {
     );
   }
 
-  //vista mostrata quando l'utente non ha effettuato l'accesso
-  Widget _buildLoggedOutState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.bookmark_border, size: 72, color: Colors.black26),
-            const SizedBox(height: 16),
-            const Text(
-              'Accedi per vedere i tuoi benzinai\ne colonnine salvati',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.black54,
-                fontSize: 15,
-                fontFamily: 'DMSans',
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const LoginActivity(),
-                  ),
-                );
-                _caricaSalvati(); //ricarico la lista dopo un eventuale login
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE0FF1A),
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-              ),
-              child: const Text(
-                'Accedi',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   //lista dei benzinai salvati
-  Widget _buildGasList() {
+  Widget _buildListaBenzinaiSalvati() {
     if (_benzinaiSalvati.isEmpty) {
-      return _buildEmptyState('Nessun benzinaio salvato');
+      return _buildListaVuota('Nessun benzinaio salvato');
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -256,9 +201,9 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   //lista delle colonnine EV salvate
-  Widget _buildEvList() {
+  Widget _buildColonnineSalvate() {
     if (_colonnineSalvate.isEmpty) {
-      return _buildEmptyState('Nessuna colonnina salvata');
+      return _buildListaVuota('Nessuna colonnina salvata');
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -307,7 +252,7 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   //vista mostrata quando la lista (benzinai o colonnine) è vuota
-  Widget _buildEmptyState(String message) {
+  Widget _buildListaVuota(String message) {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -334,11 +279,14 @@ class _SavedScreenState extends State<SavedScreen> {
 }
 
 //widget privato per l'header verde con titolo, sottotitolo e toggle BENZINAI/EV
-class _SavedHeader extends StatelessWidget {
-  final _SavedTab selectedTab;
-  final ValueChanged<_SavedTab> onTabSelected;
+class _HeaderSalvati extends StatelessWidget {
+  final _SezioniSalvati selectedTab;
+  final ValueChanged<_SezioniSalvati> onTabSelected;
 
-  const _SavedHeader({required this.selectedTab, required this.onTabSelected});
+  const _HeaderSalvati({
+    required this.selectedTab,
+    required this.onTabSelected,
+  });
 
   //metodo principale di costruzione dell'UI
   @override
@@ -386,9 +334,9 @@ class _SavedHeader extends StatelessWidget {
                 child: _ToggleChip(
                   label: 'BENZINAI',
                   icon: Icons.local_gas_station,
-                  selected: selectedTab == _SavedTab.benzinai,
+                  selected: selectedTab == _SezioniSalvati.benzinai,
                   selectedColor: const Color(0xFFE0FF1A),
-                  onTap: () => onTabSelected(_SavedTab.benzinai),
+                  onTap: () => onTabSelected(_SezioniSalvati.benzinai),
                 ),
               ),
               const SizedBox(width: 12),
@@ -396,9 +344,9 @@ class _SavedHeader extends StatelessWidget {
                 child: _ToggleChip(
                   label: 'EV',
                   icon: Icons.bolt,
-                  selected: selectedTab == _SavedTab.ev,
+                  selected: selectedTab == _SezioniSalvati.ev,
                   selectedColor: const Color(0xFF00FFCC),
-                  onTap: () => onTabSelected(_SavedTab.ev),
+                  onTap: () => onTabSelected(_SezioniSalvati.ev),
                 ),
               ),
             ],
@@ -409,7 +357,7 @@ class _SavedHeader extends StatelessWidget {
   }
 }
 
-//widget privato per una singola "pillola" del toggle BENZINAI/EV
+//widget privato per il singolo pulsante del toggle BENZINAI/EV
 class _ToggleChip extends StatelessWidget {
   final String label;
   final IconData icon;

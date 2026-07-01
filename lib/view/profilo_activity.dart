@@ -96,7 +96,7 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
                         builder: (_) =>
-                            SavedScreen(userLocation: widget.userLocation!),
+                            SalvatiActivity(userLocation: widget.userLocation!),
                       ),
                     );
                   } else {
