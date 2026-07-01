@@ -37,7 +37,10 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Errore durante il logout.')),
+          const SnackBar(
+            content: Text('Errore durante il logout.'),
+            duration: Duration(seconds: 1),
+          ),
         );
       }
       if (mounted) setState(() => _isLoggingOut = false);

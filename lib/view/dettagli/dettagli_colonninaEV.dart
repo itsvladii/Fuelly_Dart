@@ -149,13 +149,15 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
           content: Text(
             nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
           ),
+          duration: const Duration(seconds: 1),
         ),
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+      }
     } finally {
       if (mounted) setState(() => _isTogglingBookmark = false);
     }
@@ -198,7 +200,9 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              onPressed: () => Share.share(_shareTextBuilderEV(widget.station)),
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(text: _shareTextBuilderEV(widget.station)),
+              ),
             ),
             _isTogglingBookmark
                 ? const Padding(

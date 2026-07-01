@@ -135,6 +135,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
           content: Text(
             nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
           ),
+          duration: const Duration(seconds: 1),
         ),
       );
     } catch (_) {
@@ -176,8 +177,9 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              onPressed: () =>
-                  Share.share(_shareTextBuilderGas(widget.station)),
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(text: _shareTextBuilderGas(widget.station)),
+              ),
             ),
             _isTogglingBookmark
                 ? const Padding(

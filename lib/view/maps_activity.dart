@@ -13,7 +13,6 @@ import './dettagli/dettagli_colonninaEV.dart';
 import './profilo_activity.dart';
 import './salvati_activity.dart';
 
-//FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
   final List<Benzinaio> listaBenzinai; //lista di tutti i benzinai
