@@ -104,8 +104,7 @@ class _MyAppState extends State<MyApp> {
       );
     } else {
       //utente non loggato: vado al login, passando i dati già precaricati
-      //cosi LoginScreen potrà proseguire verso la mappa una volta autenticato
-      //(o se l'utente sceglie "Continua come ospite")
+      //cosi LoginScreen potrà proseguire verso la mappa con tutti le stazioni una volta autenticato
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
