@@ -50,10 +50,10 @@ class AuthHeader extends StatelessWidget {
 }
 
 /// Titolo di sezione (es. "ACCEDI CON IL TUO ACCOUNT")
-class AuthSectionTitle extends StatelessWidget {
+class AuthTitoloSezione extends StatelessWidget {
   final String text;
 
-  const AuthSectionTitle(this.text, {super.key});
+  const AuthTitoloSezione(this.text, {super.key});
 
   //metodo principale di costruzione dell'UI
   @override
@@ -73,7 +73,7 @@ class AuthSectionTitle extends StatelessWidget {
 }
 
 ///textbox usata per inserire i dati di accesso (email e password)
-class AuthTextField extends StatefulWidget {
+class AuthTextBox extends StatefulWidget {
   final TextEditingController controller; //controller del campo
   final String hint; //placeholder del campo
   final bool isPassword; //se true, mostra il toggle per la visibilità
@@ -81,7 +81,7 @@ class AuthTextField extends StatefulWidget {
   final IconData icon; //icona da mostrare a sinistra del campo
 
   //costruttore del widget
-  const AuthTextField({
+  const AuthTextBox({
     super.key,
     required this.controller,
     required this.hint,
@@ -91,11 +91,11 @@ class AuthTextField extends StatefulWidget {
   });
 
   @override
-  State<AuthTextField> createState() => _AuthTextFieldState();
+  State<AuthTextBox> createState() => _AuthTextBoxState();
 }
 
 ///stato dell'AuthTextField
-class _AuthTextFieldState extends State<AuthTextField> {
+class _AuthTextBoxState extends State<AuthTextBox> {
   bool _obscured = true; //booleano per nascondere/mostrare la password
 
   //metodo principale di costruzione dell'UI
@@ -159,13 +159,13 @@ class _AuthTextFieldState extends State<AuthTextField> {
 }
 
 ///pulsante di "submit" del login/registrazione
-class AuthPrimaryButton extends StatelessWidget {
+class AuthPulsante extends StatelessWidget {
   final String label; //testo del pulsante
   final VoidCallback? onPressed; //azione da eseguire al click
   final bool isLoading; //booleano per lo stato di caricamento
 
   //costruttore del widget
-  const AuthPrimaryButton({
+  const AuthPulsante({
     super.key,
     required this.label,
     required this.onPressed,

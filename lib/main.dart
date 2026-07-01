@@ -42,14 +42,14 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    _fetchStationsData(); //richiama il metodo per caricare i dati dei benzinai e colonnine di ricarica
+    _caricamentoStazioni(); //richiama il metodo per caricare i dati dei benzinai e colonnine di ricarica
   }
 
   //metodo privato asincrono per caricare i dati dei benzinai e delle colonnine di ricarica
-  Future<void> _fetchStationsData() async {
+  Future<void> _caricamentoStazioni() async {
     try {
-      //ottieni la posizione dell'utente, tramite il metodo _determinePosition
-      final position = await _determinePosition();
+      //ottieni la posizione dell'utente, tramite il metodo _determinaPosizioneUtente
+      final position = await _determinaPosizioneUtente();
 
       //impostazione dei repository dei benzinai e colonnine di ricarica
       final gasRepo = BenzinaioRepository();
@@ -86,7 +86,7 @@ class _MyAppState extends State<MyApp> {
 
   //metodo che, una volta caricati (o falliti) i dati, controlla se l'utente
   //ha già una sessione attiva su Supabase: se sì salta direttamente alla mappa,
-  //altrimenti lo manda al login (esattamente come "isUserLoggedIn" in Splash.kt)
+  //altrimenti lo manda al login
   void _proseguiDopoCaricamento() {
     final sessioneAttiva = Supabase.instance.client.auth.currentSession;
 
@@ -109,7 +109,7 @@ class _MyAppState extends State<MyApp> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => LoginScreen(
+          builder: (context) => LoginActivity(
             listaBenzinai: _gasStations,
             listaColonnine: _evStations,
             userLocation: _userLocation,
@@ -120,7 +120,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   //metodo per ottenere la posizione dell'utente, con gestione dei permessi e degli errori
-  Future<Position> _determinePosition() async {
+  Future<Position> _determinaPosizioneUtente() async {
     //verifico se il servizio di localizzazione è abilitato, altrimenti lancio un'eccezione
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {

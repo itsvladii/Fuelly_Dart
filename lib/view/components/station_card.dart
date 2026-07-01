@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
-class StationCard extends StatelessWidget {
+class CardStazione extends StatelessWidget {
   final String title;
   final String subtitle;
   final String price;
@@ -10,7 +10,7 @@ class StationCard extends StatelessWidget {
   final Color accentColor;
   final String? logoAsset;
 
-  const StationCard({
+  const CardStazione({
     super.key,
     required this.title,
     required this.subtitle,

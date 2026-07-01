@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 //enum che rappresenta le 4 sezioni disponibili nella bottom navigation bar
-enum NavSection { mappa, salvati, cerca, profilo }
+enum SezioniNavbar { mappa, salvati, cerca, profilo }
 
 //widget che rappresenta la bottom navigation bar
 class BottomNavBar extends StatelessWidget {
-  final NavSection
+  final SezioniNavbar
   selected; //sezione attualmente selezionata (evidenziata in giallo-verde)
-  final ValueChanged<NavSection>
+  final ValueChanged<SezioniNavbar>
   onSectionSelected; //callback richiamata al tap di una sezione
 
   //costruttore della classe
@@ -41,9 +41,10 @@ class BottomNavBar extends StatelessWidget {
               //widget privato che rappresenta un singolo elemento della barra
               icon: Icons.location_on, //icona
               label: 'Mappa', //etichetta
-              isSelected: selected == NavSection.mappa, //true se è selezionata
+              isSelected:
+                  selected == SezioniNavbar.mappa, //true se è selezionata
               onTap: () => onSectionSelected(
-                NavSection.mappa,
+                SezioniNavbar.mappa,
               ), //azione da eseguire al tap
             ),
           ),
@@ -51,24 +52,24 @@ class BottomNavBar extends StatelessWidget {
             child: _NavItem(
               icon: Icons.bookmark_border,
               label: 'Salvati',
-              isSelected: selected == NavSection.salvati,
-              onTap: () => onSectionSelected(NavSection.salvati),
+              isSelected: selected == SezioniNavbar.salvati,
+              onTap: () => onSectionSelected(SezioniNavbar.salvati),
             ),
           ),
           Expanded(
             child: _NavItem(
               icon: Icons.search,
               label: 'Cerca',
-              isSelected: selected == NavSection.cerca,
-              onTap: () => onSectionSelected(NavSection.cerca),
+              isSelected: selected == SezioniNavbar.cerca,
+              onTap: () => onSectionSelected(SezioniNavbar.cerca),
             ),
           ),
           Expanded(
             child: _NavItem(
               icon: Icons.account_circle_outlined,
               label: 'Profilo',
-              isSelected: selected == NavSection.profilo,
-              onTap: () => onSectionSelected(NavSection.profilo),
+              isSelected: selected == SezioniNavbar.profilo,
+              onTap: () => onSectionSelected(SezioniNavbar.profilo),
             ),
           ),
         ],

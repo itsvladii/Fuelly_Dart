@@ -84,11 +84,11 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
             right: 16,
             bottom: 16,
             child: BottomNavBar(
-              selected: NavSection.profilo,
+              selected: SezioniNavbar.profilo,
               onSectionSelected: (section) {
-                if (section == NavSection.mappa) {
+                if (section == SezioniNavbar.mappa) {
                   Navigator.of(context).popUntil((route) => route.isFirst);
-                } else if (section == NavSection.salvati) {
+                } else if (section == SezioniNavbar.salvati) {
                   if (widget.userLocation != null) {
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
@@ -150,7 +150,7 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
           ),
           const SizedBox(height: 24),
           //LOGOUT
-          AuthPrimaryButton(
+          AuthPulsante(
             label: 'Esci',
             isLoading: _isLoggingOut,
             onPressed: _logout,
@@ -177,12 +177,12 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
           style: TextStyle(color: Colors.white70, fontFamily: 'DMSans'),
         ),
         const SizedBox(height: 28),
-        AuthPrimaryButton(
+        AuthPulsante(
           label: 'Accedi',
           onPressed: () async {
             await Navigator.of(
               context,
-            ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+            ).push(MaterialPageRoute(builder: (_) => const LoginActivity()));
             if (mounted) setState(() {});
           },
         ),
@@ -192,9 +192,11 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
           height: 54,
           child: OutlinedButton(
             onPressed: () async {
-              await Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const RegistrazioneActivity(),
+                ),
+              );
               if (mounted) setState(() {});
             },
             style: OutlinedButton.styleFrom(

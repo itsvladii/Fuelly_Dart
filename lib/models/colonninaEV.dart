@@ -1,5 +1,3 @@
-//modello per le colonnine di ricarica delle macchine elettriche
-
 //classe che rappresenta un connettore di ricarica per auto elettriche
 class ConnettoreEV {
   final String? tipo;

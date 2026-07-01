@@ -35,7 +35,7 @@ Color _coloreCarburante(String nome) {
 }
 
 /// Costruisce il testo da condividere per un benzinaio.
-String _buildGasStationShareText(Benzinaio station) {
+String _shareTextBuilderGas(Benzinaio station) {
   final sb = StringBuffer();
   sb.writeln('⛽ *${station.bandiera ?? 'Stazione'}*');
   sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
@@ -94,22 +94,26 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
   @override
   void initState() {
     super.initState();
-    _checkIfSaved();
+    _verificaSalvato();
   }
 
   //controlla se il benzinaio è già salvato dall'utente corrente
-  Future<void> _checkIfSaved() async {
+  Future<void> _verificaSalvato() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
     try {
-      final saved = await _repo.isSaved(user.id, widget.station.idImpianto);
+      final saved = await _repo.verificaSalvatoBenzinaio(
+        user.id,
+        widget.station.idImpianto,
+      );
       if (mounted) setState(() => _isSaved = saved);
     } catch (_) {}
   }
 
   //aggiunge o rimuove il benzinaio dai salvati
-  Future<void> _toggleBookmark() async {
-    final user = Supabase.instance.client.auth.currentUser;
+  Future<void> _salvaBenzinaio() async {
+    final user = Supabase.instance.client.auth.currentUser; //l'utente corrente
+    //se l'utente non è loggato, mostro un messaggio di errore (fallback per sicurezza, in teoria l'utente deve essere loggato per arrivare a questa schermata)
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Devi effettuare il login per salvare.')),
@@ -118,10 +122,12 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
     }
     setState(() => _isTogglingBookmark = true);
     try {
-      final nowSaved = await _repo.toggleSaved(
+      //mentre la chiamata al DB è in corso tramite il repository dei benzinai, mostro un indicatore di caricamento
+      final nowSaved = await _repo.toggleSalvatoBenzinaio(
         user.id,
         widget.station.idImpianto,
       );
+      //se la chiamata al DB è andata a buon fine, aggiorno lo stato del widget e mostro un messaggio di conferma
       if (!mounted) return;
       setState(() => _isSaved = nowSaved);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,10 +138,12 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
         ),
       );
     } catch (_) {
-      if (mounted)
+      //se la chiamata al DB ha avuto un errore, mostro un messaggio di errore
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+      }
     } finally {
       if (mounted) setState(() => _isTogglingBookmark = false);
     }
@@ -169,7 +177,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
               onPressed: () =>
-                  Share.share(_buildGasStationShareText(widget.station)),
+                  Share.share(_shareTextBuilderGas(widget.station)),
             ),
             _isTogglingBookmark
                 ? const Padding(
@@ -190,7 +198,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
                           ? DettagliBenzinaio.accentColor
                           : Colors.white,
                     ),
-                    onPressed: _toggleBookmark,
+                    onPressed: _salvaBenzinaio,
                   ),
           ],
         ),
@@ -203,7 +211,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
               title: widget.station.bandiera ?? 'Stazione Sconosciuta',
               address: widget.station.indirizzo ?? '',
               city: widget.station.comune ?? '',
-              distanceLabel: formatDistance(distanceMeters),
+              distanceLabel: formattaDistanza(distanceMeters),
               logoAsset: widget.station.logoAsset,
               headerColor: DettagliBenzinaio.headerColor,
               accentColor: DettagliBenzinaio.accentColor,
@@ -235,11 +243,11 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
             Expanded(
               child: TabBarView(
                 children: [
-                  _GasPricesList(
-                    station: widget.station,
+                  _ListaCarburanti(
+                    benzinaio: widget.station,
                     accentColor: DettagliBenzinaio.accentColor,
                   ),
-                  _GasStationInfoTab(
+                  _InfoBenzinaio(
                     station: widget.station,
                     headerColor: DettagliBenzinaio.headerColor,
                     accentColor: DettagliBenzinaio.accentColor,
@@ -258,7 +266,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
               height: 50,
               child: BottoneOttieniIndicazioni(
                 //azione da eseguire al click sul pulsante "Ottieni indicazioni"
-                onPressed: () => openGoogleMapsDirections(
+                onPressed: () => apriDirezioniGoogleMaps(
                   context,
                   widget.station.latitudine,
                   widget.station.longitudine,
@@ -275,19 +283,19 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
 }
 
 //widget privato per la lista di prezzi della stazione
-class _GasPricesList extends StatefulWidget {
-  final Benzinaio station; //dati della stazione
+class _ListaCarburanti extends StatefulWidget {
+  final Benzinaio benzinaio; //dati della stazione
   final Color accentColor; //colore "secondario"
 
   //costruttore del widget
-  const _GasPricesList({required this.station, required this.accentColor});
+  const _ListaCarburanti({required this.benzinaio, required this.accentColor});
 
   @override
-  State<_GasPricesList> createState() => _GasPricesListState();
+  State<_ListaCarburanti> createState() => _ListaCarburantiState();
 }
 
 //stato del widget _GasPricesList
-class _GasPricesListState extends State<_GasPricesList> {
+class _ListaCarburantiState extends State<_ListaCarburanti> {
   bool _isServito =
       false; //booleano per verificare se il servito è attivo o meno
   final BenzinaioRepository _repo =
@@ -311,8 +319,8 @@ class _GasPricesListState extends State<_GasPricesList> {
     try {
       //carico i prezzi e le medie regionali in parallelo
       final results = await Future.wait([
-        _repo.fetchPrezziByBenzinaio(widget.station.idImpianto),
-        _repo.fetchMedieRegionaliByProvincia(widget.station.provincia),
+        _repo.fetchPrezziByBenzinaio(widget.benzinaio.idImpianto),
+        _repo.fetchMedieRegionaliByProvincia(widget.benzinaio.provincia),
       ]);
       if (mounted) {
         //aggiorno lo stato del widget con i nuovi dati
@@ -533,24 +541,24 @@ class _GasPricesListState extends State<_GasPricesList> {
 }
 
 //widget privato per il tab "INFO" della schermata di dettaglio di un benzinaio
-class _GasStationInfoTab extends StatefulWidget {
+class _InfoBenzinaio extends StatefulWidget {
   final Benzinaio station; //dati della stazione
   final Color headerColor; //colore "primario"
   final Color accentColor; //colore "secondario"
 
   //costruttore del widget
-  const _GasStationInfoTab({
+  const _InfoBenzinaio({
     required this.station,
     required this.headerColor,
     required this.accentColor,
   });
 
   @override
-  State<_GasStationInfoTab> createState() => _GasStationInfoTabState();
+  State<_InfoBenzinaio> createState() => _InfoBenzinaioState();
 }
 
 //stato del widget _GasStationInfoTab
-class _GasStationInfoTabState extends State<_GasStationInfoTab> {
+class _InfoBenzinaioState extends State<_InfoBenzinaio> {
   //repository per le chiamate al database
   final BenzinaioRepository _repo = BenzinaioRepository();
 
@@ -857,7 +865,7 @@ class _GasStationInfoTabState extends State<_GasStationInfoTab> {
   }
 }
 
-//widget privato per una "card" generica usata nel tab INFO
+//widget privato per una "card" generica usata nel tab INFO (per "raggruppare" i campi in sezioni)
 class _InfoCard extends StatelessWidget {
   final String? title; //titolo della card (opzionale)
   final Widget child; //contenuto della card
@@ -898,7 +906,7 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-//widget privato per un campo di testo del tab INFO (stile coerente con lo screenshot)
+//widget privato per un campo di testo del tab INFO
 class _InfoTextField extends StatelessWidget {
   final TextEditingController controller; //controller del campo
   final String label; //etichetta del campo
@@ -949,7 +957,7 @@ class _InfoTextField extends StatelessWidget {
   }
 }
 
-//widget privato per una riga "etichetta + switch" del tab INFO
+//widget privato per una riga "etichetta + switch" del tab INFO (per servizi igienici, bar ect.)
 class _InfoSwitchRow extends StatelessWidget {
   final String label; //etichetta dello switch
   final bool value; //valore dello switch

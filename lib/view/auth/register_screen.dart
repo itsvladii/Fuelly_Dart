@@ -8,13 +8,13 @@ import 'auth_shared.dart';
 import 'login_screen.dart';
 
 //schermata di registrazione
-class RegisterScreen extends StatefulWidget {
+class RegistrazioneActivity extends StatefulWidget {
   final List<Benzinaio>? gasStations; //lista benzinai
   final List<ColonninaEV>? evStations; //lista colonnine EV
   final LatLng? userLocation; //localizzazione dell'utente
 
   //costruttore del widget
-  const RegisterScreen({
+  const RegistrazioneActivity({
     super.key,
     this.gasStations,
     this.evStations,
@@ -23,10 +23,10 @@ class RegisterScreen extends StatefulWidget {
 
   //stato del widget
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  State<RegistrazioneActivity> createState() => _RegistrazioneActivityState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegistrazioneActivityState extends State<RegistrazioneActivity> {
   //controller per il campo nome
   final TextEditingController _nomeController = TextEditingController();
   //controller per il campo email
@@ -87,7 +87,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       //torno alla schermata di login una volta registrato
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (context) => LoginScreen(
+          builder: (context) => LoginActivity(
             listaBenzinai: widget.gasStations,
             listaColonnine: widget.evStations,
             userLocation: widget.userLocation,
@@ -124,11 +124,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     //TITOLO
-                    const AuthSectionTitle('CREA IL TUO ACCOUNT'),
+                    const AuthTitoloSezione('CREA IL TUO ACCOUNT'),
                     const SizedBox(height: 28),
 
                     //CAMPO NOME
-                    AuthTextField(
+                    AuthTextBox(
                       controller: _nomeController,
                       hint: 'Nome',
                       icon: Icons.person_outline,
@@ -136,7 +136,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
 
                     //CAMPO EMAIL
-                    AuthTextField(
+                    AuthTextBox(
                       controller: _emailController,
                       hint: 'Email',
                       icon: Icons.alternate_email,
@@ -145,7 +145,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
 
                     //CAMPO PASSWORD
-                    AuthTextField(
+                    AuthTextBox(
                       controller: _passwordController,
                       hint: 'Password (min. 6 caratteri)',
                       icon: Icons.shield_outlined,
@@ -154,7 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 24),
 
                     //PULSANTE REGISTRATI
-                    AuthPrimaryButton(
+                    AuthPulsante(
                       label: 'Registrati',
                       isLoading: _isLoading,
                       onPressed: _registrati,
@@ -172,7 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 //se ho cliccato Accedi, passo alla schermata di login
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
-                                    builder: (context) => LoginScreen(
+                                    builder: (context) => LoginActivity(
                                       listaBenzinai: widget.gasStations,
                                       listaColonnine: widget.evStations,
                                       userLocation: widget.userLocation,

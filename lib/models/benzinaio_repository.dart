@@ -88,7 +88,8 @@ class BenzinaioRepository {
     return InfoBenzinaio.fromMap(data.last as Map<String, dynamic>);
   }
 
-  //funzione di salvataggio (upsert) delle info aggiuntive di un impianto
+  //funzione di salvataggio (upsert, quindi update delle info se il benzinaio esiste o insert se non c'erano)
+  //delle info aggiuntive di un benzinaio (orari, bar, bagno, descrizione)
   Future<InfoBenzinaio> salvaInfoBenzinaio(InfoBenzinaio info) async {
     final response = await _client
         .from('info_benzinai')
@@ -100,13 +101,20 @@ class BenzinaioRepository {
   }
 
   //funzione per ottenere i distributori di benzina salvati dall'utente
-  Future<List<Benzinaio>> fetchSavedGasStations(String userId) async {
+  Future<List<Benzinaio>> fetchBenzinaiSalvati(String userId) async {
+    //chiamata alla funzione RPC definita in Supabase (get_benzinai_salvati) per ottenere i distributori di benzina salvati dall'utente
     final response = await _client.rpc(
       'get_benzinai_salvati',
       params: {'user_id': userId},
     );
 
+    //l'output di supabase è di tipo JSON, che Dart interpreta come tipo generico "dynamic"
+    //quindi salvo l'output in una lista di oggetti di tipo dynamic
     final List<dynamic> data = response as List<dynamic>;
+
+    //scorro per ogni elemento della lista e lo converto in un oggetto Benzinaio,
+    //usando il metodo fromMap della classe Benzinaio e creo la lista definitiva di oggetti Benzinaio
+    //con .toList()
     return data
         .map((e) => Benzinaio.fromMap(e as Map<String, dynamic>))
         .toList();
@@ -114,7 +122,8 @@ class BenzinaioRepository {
 
   //funzione che aggiunge/rimuove un benzinaio dai salvati dell'utente,
   //restituendo true se ora risulta salvato, false se è stato rimosso
-  Future<bool> toggleSaved(String userId, int idImpianto) async {
+  Future<bool> toggleSalvatoBenzinaio(String userId, int idImpianto) async {
+    //vado a verificare se il benzinaio è già salvato dall'utente, interrogando la tabella "salvati_benzinai"
     const tabella = 'salvati_benzinai';
     final esistente = await _client
         .from(tabella)
@@ -122,6 +131,7 @@ class BenzinaioRepository {
         .eq('idUtente', userId)
         .eq('idImpianto', idImpianto);
 
+    //se esiste già, lo rimuovo, altrimenti lo aggiungo
     if ((esistente as List).isNotEmpty) {
       await _client
           .from(tabella)
@@ -139,12 +149,14 @@ class BenzinaioRepository {
   }
 
   //funzione che verifica se un benzinaio è già salvato dall'utente
-  Future<bool> isSaved(String userId, int idImpianto) async {
+  Future<bool> verificaSalvatoBenzinaio(String userId, int idImpianto) async {
+    //interrogo la tabella "salvati_benzinai" per verificare se esiste una riga con l'id dell'utente e l'id dell'impianto
     final response = await _client
         .from('salvati_benzinai')
         .select()
         .eq('idUtente', userId)
         .eq('idImpianto', idImpianto);
+    //restituisco true se esiste almeno una riga, false altrimenti
     return (response as List).isNotEmpty;
   }
 }

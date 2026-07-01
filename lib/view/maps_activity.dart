@@ -47,8 +47,8 @@ class _MapsActivityState extends State<MapsActivity> {
   ColonninaEV? _colonninaSelezionata; //colonnina di ricarica EV selezionata
   bool _mostraBenzinai = true; //mostra i marker dei benzinai
   bool _mostraColonnineEV = true; //mostra i marker delle colonnine EV
-  NavSection _selectedSection =
-      NavSection.mappa; //sezione attualmente selezionata nella bottom nav bar
+  SezioniNavbar _selectedSection = SezioniNavbar
+      .mappa; //sezione attualmente selezionata nella bottom nav bar
 
   final TextEditingController _searchController =
       TextEditingController(); //controller per la barra di ricerca
@@ -448,7 +448,7 @@ class _MapsActivityState extends State<MapsActivity> {
             child: BottomNavBar(
               selected: _selectedSection,
               onSectionSelected: (section) async {
-                if (section == NavSection.profilo) {
+                if (section == SezioniNavbar.profilo) {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -456,11 +456,11 @@ class _MapsActivityState extends State<MapsActivity> {
                     ),
                   );
                   if (mounted) {
-                    setState(() => _selectedSection = NavSection.mappa);
+                    setState(() => _selectedSection = SezioniNavbar.mappa);
                   }
                   return;
                 }
-                if (section == NavSection.salvati) {
+                if (section == SezioniNavbar.salvati) {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -468,7 +468,7 @@ class _MapsActivityState extends State<MapsActivity> {
                     ),
                   );
                   if (mounted) {
-                    setState(() => _selectedSection = NavSection.mappa);
+                    setState(() => _selectedSection = SezioniNavbar.mappa);
                   }
                 }
                 setState(() => _selectedSection = section);
@@ -499,7 +499,7 @@ class _MapsActivityState extends State<MapsActivity> {
             ),
           );
         },
-        child: StationCard(
+        child: CardStazione(
           title: station.bandiera ?? 'Stazione',
           subtitle:
               '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
@@ -530,7 +530,7 @@ class _MapsActivityState extends State<MapsActivity> {
           ),
         );
       },
-      child: StationCard(
+      child: CardStazione(
         title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
         subtitle:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',

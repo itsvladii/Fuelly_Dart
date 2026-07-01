@@ -7,7 +7,7 @@ import 'package:vector_graphics/vector_graphics.dart';
 // ==========================================
 
 /// Metodo che formatta la distanza in metri (se sotto al chilometro) o chilometri.
-String formatDistance(double meters) {
+String formattaDistanza(double meters) {
   if (meters < 1000) {
     //arrotondo la distanza
     return '${meters.round()} m';
@@ -18,7 +18,7 @@ String formatDistance(double meters) {
 }
 
 /// Metodo che gestisce l'apertura di Google Maps con le indicazioni per le coordinate date.
-Future<void> openGoogleMapsDirections(
+Future<void> apriDirezioniGoogleMaps(
   BuildContext context,
   double lat,
   double lon,

@@ -47,7 +47,7 @@ _StatoConnettoreEV _getStatusInfo(String? rawStatus) {
 }
 
 /// Costruisce il testo da condividere per una colonnina di ricarica.
-String buildEvStationShareText(ColonninaEV station) {
+String _shareTextBuilderEV(ColonninaEV station) {
   final sb = StringBuffer();
   final stationName = station.nome ?? station.operatoreNome ?? 'Colonnina EV';
   sb.writeln('⚡ *$stationName*');
@@ -102,22 +102,32 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
   @override
   void initState() {
     super.initState();
-    _checkIfSaved();
+    _verificaSalvatoEV();
   }
 
   //controlla se la colonnina è già salvata dall'utente corrente
-  Future<void> _checkIfSaved() async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+  Future<void> _verificaSalvatoEV() async {
+    final user =
+        Supabase.instance.client.auth.currentUser; //ottengo l'utente corrente
+    if (user == null) {
+      return;
+    } //se non c'è utente loggato, non faccio nulla (fallback, non dovrebbe mai succedere)
     try {
-      final saved = await _repo.isSaved(user.id, widget.station.ocmId);
+      //verifico se la colonnina è già salvata dall'utente, tramite il repository delle colonnine EV
+      final saved = await _repo.verificaSalvatoColonnina(
+        user.id,
+        widget.station.ocmId,
+      );
+      //se il widget è ancora montato, aggiorno lo stato
       if (mounted) setState(() => _isSaved = saved);
     } catch (_) {}
   }
 
   //aggiunge o rimuove la colonnina dai salvati
-  Future<void> _toggleBookmark() async {
-    final user = Supabase.instance.client.auth.currentUser;
+  Future<void> _salvaColonninaEV() async {
+    final user =
+        Supabase.instance.client.auth.currentUser; //ottengo l'utente corrente
+    //se l'utente non è loggato, mostro un messaggio di errore (fallback per sicurezza, in teoria l'utente deve essere loggato per arrivare a questa schermata)
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Devi effettuare il login per salvare.')),
@@ -126,8 +136,13 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
     }
     setState(() => _isTogglingBookmark = true);
     try {
-      final nowSaved = await _repo.toggleSaved(user.id, widget.station.ocmId);
+      //chiamo il repository per aggiungere o rimuovere la colonnina dai salvati dell'utente
+      final nowSaved = await _repo.toggleSalvatoColonnina(
+        user.id,
+        widget.station.ocmId,
+      );
       if (!mounted) return;
+      //se il widget è ancora montato, aggiorno lo stato e mostro un messaggio di conferma
       setState(() => _isSaved = nowSaved);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -183,8 +198,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              onPressed: () =>
-                  Share.share(buildEvStationShareText(widget.station)),
+              onPressed: () => Share.share(_shareTextBuilderEV(widget.station)),
             ),
             _isTogglingBookmark
                 ? const Padding(
@@ -205,7 +219,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
                           ? DettagliColonninaEV.accentColor
                           : Colors.white,
                     ),
-                    onPressed: _toggleBookmark,
+                    onPressed: _salvaColonninaEV,
                   ),
           ],
         ),
@@ -217,7 +231,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
               title: title,
               address: widget.station.indirizzo ?? '',
               city: widget.station.comune ?? '',
-              distanceLabel: formatDistance(distanceMeters),
+              distanceLabel: formattaDistanza(distanceMeters),
               logoAsset: widget.station.logoAsset,
               headerColor: DettagliColonninaEV.headerColor,
               accentColor: DettagliColonninaEV.accentColor,
@@ -245,7 +259,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
             // --- TAB VIEWS ---
             Expanded(
               child: TabBarView(
-                children: [_EvConnectorsList(station: widget.station)],
+                children: [_ListaConnettoriEV(colonnina: widget.station)],
               ),
             ),
           ],
@@ -259,7 +273,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
               height: 50,
               child: BottoneOttieniIndicazioni(
                 //pulsante "Ottieni indicazioni"
-                onPressed: () => openGoogleMapsDirections(
+                onPressed: () => apriDirezioniGoogleMaps(
                   context,
                   widget.station.latitudine,
                   widget.station.longitudine,
@@ -276,17 +290,17 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
 }
 
 //widget privato per la lista di connettori della colonnina
-class _EvConnectorsList extends StatelessWidget {
-  final ColonninaEV station; //dati della colonnina EV
+class _ListaConnettoriEV extends StatelessWidget {
+  final ColonninaEV colonnina; //dati della colonnina EV
 
   //costruttore del widget
-  const _EvConnectorsList({required this.station});
+  const _ListaConnettoriEV({required this.colonnina});
 
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
     //se non ci sono conettori, mostro un messaggio
-    if (station.connettori.isEmpty) {
+    if (colonnina.connettori.isEmpty) {
       return const Center(child: Text('Nessun connettore disponibile'));
     }
 
@@ -308,13 +322,13 @@ class _EvConnectorsList extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           //lista di connettori (... è un operatore dove prende ogni widget generato da .map() e lo inserisce individualmente in questa lista)
-          ...station.connettori.map((c) => _buildConnectorCard(c)),
+          ...colonnina.connettori.map((c) => _buildConnectorCard(c)),
         ],
       ),
     );
   }
 
-  //metodo Widget privato per la card di un singolo connettore
+  //metodo Widget privato per costruzione della card di un singolo connettore
   Widget _buildConnectorCard(ConnettoreEV connector) {
     final statusInfo = _getStatusInfo(connector.stato);
 

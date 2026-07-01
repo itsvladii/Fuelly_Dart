@@ -29,13 +29,19 @@ class ColonninaEVRepository {
   }
 
   //funzione per ottenere le colonnine di ricarica salvate dall'utente
-  Future<List<ColonninaEV>> fetchSavedEvStations(String userId) async {
+  Future<List<ColonninaEV>> fetchColonnineSalvate(String userId) async {
+    //chiamata alla funzione RPC definita in Supabase (get_colonnine_salvati) per ottenere le colonnine di ricarica salvate dall'utente
     final response = await _client.rpc(
       'get_colonnine_salvati',
       params: {'user_id': userId},
     );
 
+    //l'output di supabase è di tipo JSON, che Dart interpreta come tipo generico "dynamic"
+    //quindi salvo l'output in una lista di oggetti di tipo dynamic generici
     final List<dynamic> data = response as List<dynamic>;
+    //scorro per ogni elemento della lista e lo converto in un oggetto ColonninaEV,
+    //usando il metodo fromMap della classe ColonninaEV e creo la lista definitiva di oggetti ColonninaEV
+    //con .toList()
     return data
         .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
         .toList();
@@ -44,7 +50,7 @@ class ColonninaEVRepository {
   //funzione che aggiunge/rimuove una colonnina dai salvati dell'utente,
   //restituendo true se ora risulta salvata, false se è stata rimossa
   //(il parametro "ocmId" corrisponde alla colonna "idImpianto" su Supabase)
-  Future<bool> toggleSaved(String userId, int ocmId) async {
+  Future<bool> toggleSalvatoColonnina(String userId, int ocmId) async {
     const tabella = 'salvati_ev';
     final esistente = await _client
         .from(tabella)
@@ -69,12 +75,13 @@ class ColonninaEVRepository {
   }
 
   //funzione che verifica se una colonnina è già salvata dall'utente
-  Future<bool> isSaved(String userId, int ocmId) async {
+  Future<bool> verificaSalvatoColonnina(String userId, int ocmId) async {
     final response = await _client
         .from('salvati_ev')
         .select()
         .eq('idUtente', userId)
         .eq('idImpianto', ocmId);
+    //restituisco true se esiste almeno una riga, false altrimenti
     return (response as List).isNotEmpty;
   }
 }

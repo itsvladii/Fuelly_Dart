@@ -61,8 +61,8 @@ class _SavedScreenState extends State<SavedScreen> {
 
     try {
       final results = await Future.wait([
-        _gasRepo.fetchSavedGasStations(user.id),
-        _evRepo.fetchSavedEvStations(user.id),
+        _gasRepo.fetchBenzinaiSalvati(user.id),
+        _evRepo.fetchColonnineSalvate(user.id),
       ]);
 
       if (!mounted) return;
@@ -135,11 +135,11 @@ class _SavedScreenState extends State<SavedScreen> {
             right: 16,
             bottom: 16,
             child: BottomNavBar(
-              selected: NavSection.salvati,
+              selected: SezioniNavbar.salvati,
               onSectionSelected: (section) async {
-                if (section == NavSection.mappa) {
+                if (section == SezioniNavbar.mappa) {
                   Navigator.of(context).pop();
-                } else if (section == NavSection.profilo) {
+                } else if (section == SezioniNavbar.profilo) {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -179,7 +179,9 @@ class _SavedScreenState extends State<SavedScreen> {
             ElevatedButton(
               onPressed: () async {
                 await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const LoginScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const LoginActivity(),
+                  ),
                 );
                 _caricaSalvati(); //ricarico la lista dopo un eventuale login
               },
@@ -234,7 +236,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 ),
               ),
             ),
-            child: StationCard(
+            child: CardStazione(
               title: s.bandiera ?? 'Stazione',
               subtitle: subtitle,
               price: s.prezzoBenzina != null
@@ -290,7 +292,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 ),
               ),
             ),
-            child: StationCard(
+            child: CardStazione(
               title: s.nome ?? s.operatoreNome ?? 'Colonnina EV',
               subtitle: subtitle,
               price: priceStr.isNotEmpty ? priceStr : 'N/D',

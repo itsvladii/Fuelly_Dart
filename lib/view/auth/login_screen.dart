@@ -10,13 +10,13 @@ import 'auth_shared.dart';
 import 'register_screen.dart';
 
 //schermata di login
-class LoginScreen extends StatefulWidget {
+class LoginActivity extends StatefulWidget {
   final List<Benzinaio>? listaBenzinai; //lista benzinai
   final List<ColonninaEV>? listaColonnine; //lista colonnine EV
   final LatLng? userLocation;
 
   //costruttore del widget
-  const LoginScreen({
+  const LoginActivity({
     super.key,
     this.listaBenzinai,
     this.listaColonnine,
@@ -25,11 +25,11 @@ class LoginScreen extends StatefulWidget {
 
   //stato del widget
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<LoginActivity> createState() => _LoginActivityState();
 }
 
 //stato dell'LoginScreen
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginActivityState extends State<LoginActivity> {
   //controller per il campo email
   final TextEditingController _emailController = TextEditingController();
   //controller per il campo password
@@ -134,11 +134,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     //TITOLO
-                    const AuthSectionTitle('ACCEDI CON IL TUO ACCOUNT'),
+                    const AuthTitoloSezione('ACCEDI CON IL TUO ACCOUNT'),
                     const SizedBox(height: 28),
 
                     //CAMPO EMAIL
-                    AuthTextField(
+                    AuthTextBox(
                       controller: _emailController,
                       hint: 'Email',
                       icon: Icons.alternate_email,
@@ -147,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
 
                     //CAMPO PASSWORD
-                    AuthTextField(
+                    AuthTextBox(
                       controller: _passwordController,
                       hint: 'Password',
                       icon: Icons.shield_outlined,
@@ -156,7 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
 
                     //PULSANTE ACCEDI
-                    AuthPrimaryButton(
+                    AuthPulsante(
                       label: 'Accedi',
                       isLoading: _isLoading,
                       onPressed: _login,
@@ -174,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 //se ho cliccato Registrati, passo alla schermata di registrazione
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
-                                    builder: (context) => RegisterScreen(
+                                    builder: (context) => RegistrazioneActivity(
                                       gasStations: widget.listaBenzinai,
                                       evStations: widget.listaColonnine,
                                       userLocation: widget.userLocation,

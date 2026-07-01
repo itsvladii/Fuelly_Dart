@@ -160,6 +160,8 @@ class Benzinaio {
   });
 
   //factory per creare un oggetto GasStation a partire da una mappa di dati (serializzazione)
+  //in parametro gli passo una mappa di tipo Map<String, dynamic>, che rappresenta a tutti gli effetti
+  //le coppie chiave-valore all'interno di un output JSON ottenuto da Supabase
   factory Benzinaio.fromMap(Map<String, dynamic> map) {
     //restituisco un oggetto GasStation creato a partire dai dati presenti nella mappa
     return Benzinaio(
@@ -184,23 +186,6 @@ class Benzinaio {
           ? (map['prezzo_gpl'] as num).toDouble()
           : null,
     );
-  }
-
-  //metodo per ottenere il prezzo migliore disponibile tra benzina, diesel, metano e gpl
-  String get bestPriceLabel {
-    if (prezzoBenzina != null) {
-      return '🟢 Benzina: €${prezzoBenzina!.toStringAsFixed(3)}';
-    }
-    if (prezzoDiesel != null) {
-      return '🟠 Diesel: €${prezzoDiesel!.toStringAsFixed(3)}';
-    }
-    if (prezzoMetano != null) {
-      return '🔵 Metano: €${prezzoMetano!.toStringAsFixed(3)}';
-    }
-    if (prezzoGpl != null) {
-      return '🟣 GPL: €${prezzoGpl!.toStringAsFixed(3)}';
-    }
-    return 'Prezzi non disponibili';
   }
 
   //metodo per ottenere il logo relativo alla bandiera del benzinaio
