@@ -10,20 +10,21 @@ import 'components/station_card.dart';
 import 'components/bottom_navbar.dart';
 import './dettagli/dettagli_benzinaio.dart';
 import './dettagli/dettagli_colonninaEV.dart';
+import './profilo_activity.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
-  final List<Benzinaio> gasStations; //lista di tutti i benzinai
+  final List<Benzinaio> listaBenzinai; //lista di tutti i benzinai
   final List<ColonninaEV>
-  evStations; //lista di tutte le colonnine di ricarica per le EV
+  listaColonnineEV; //lista di tutte le colonnine di ricarica per le EV
   final LatLng userLocation; //coordinate della posizione dell'utente
 
   //costruttore della classe
   const MapsActivity({
     super.key,
-    required this.gasStations,
-    required this.evStations,
+    required this.listaBenzinai,
+    required this.listaColonnineEV,
     required this.userLocation,
   });
 
@@ -37,14 +38,14 @@ class _MapsActivityState extends State<MapsActivity> {
   final Set<Marker> _markers =
       {}; //set di marker (un set non contiene duplicati)
   late final LatLng _center; //coordinate del centro della mappa
-  late BitmapDescriptor _fuelIcon; //png del marker per i benzinai
-  late BitmapDescriptor _evIcon; //png del marker per le colonnine
+  late BitmapDescriptor _markerGas; //png del marker per i benzinai
+  late BitmapDescriptor _markerEV; //png del marker per le colonnine
   String? _mapStyle; //stile della mappa (opzionale)
   GoogleMapController? _mapController; //controller della mappa
-  Benzinaio? _selectedGasStation; //benzinaio selezionato
-  ColonninaEV? _selectedEvStation; //colonnina di ricarica EV selezionata
-  bool _showGas = true; //mostra i marker dei benzinai
-  bool _showEv = true; //mostra i marker delle colonnine EV
+  Benzinaio? _benzinaioSelezionato; //benzinaio selezionato
+  ColonninaEV? _colonninaSelezionata; //colonnina di ricarica EV selezionata
+  bool _mostraBenzinai = true; //mostra i marker dei benzinai
+  bool _mostraColonnineEV = true; //mostra i marker delle colonnine EV
   NavSection _selectedSection =
       NavSection.mappa; //sezione attualmente selezionata nella bottom nav bar
 
@@ -69,8 +70,8 @@ class _MapsActivityState extends State<MapsActivity> {
     super.initState();
     _center = widget
         .userLocation; //coordinate del centro della mappa sono le coordinate della posizione dell'utente
-    _currentGasStations = List.from(widget.gasStations);
-    _currentEvStations = List.from(widget.evStations);
+    _currentGasStations = List.from(widget.listaBenzinai);
+    _currentEvStations = List.from(widget.listaColonnineEV);
     _loadMapStyle(); //richiamo la funzione di caricamento dello stile della mappa
     _loadMarkerIcons(); //richiamo la funzione di caricamento dei marker
   }
@@ -94,11 +95,11 @@ class _MapsActivityState extends State<MapsActivity> {
   Future<void> _loadMarkerIcons() async {
     //mi ricavo il png del marker per i benzinai e le colonnine di ricarica EV
     //e li imposto in una dimensione 40x40
-    _fuelIcon = await BitmapDescriptor.asset(
+    _markerGas = await BitmapDescriptor.asset(
       const ImageConfiguration(size: Size(40, 40)),
       'assets/markers/ic_fuel_marker.png',
     );
-    _evIcon = await BitmapDescriptor.asset(
+    _markerEV = await BitmapDescriptor.asset(
       const ImageConfiguration(size: Size(40, 40)),
       'assets/markers/ic_ev_marker.png',
     );
@@ -110,13 +111,13 @@ class _MapsActivityState extends State<MapsActivity> {
   void _buildMarkers() {
     _markers.clear(); //pulisco eventuali marker gia presenti
     //se il filtro per i benzinai è attivo, aggiungo i relativi marker
-    if (_showGas) {
+    if (_mostraBenzinai) {
       for (final station in _currentGasStations) {
         _markers.add(
           Marker(
             markerId: MarkerId('gas_${station.idImpianto}'),
             position: LatLng(station.latitudine, station.longitudine),
-            icon: _fuelIcon,
+            icon: _markerGas,
             onTap: () => _selectGasStation(station),
           ),
         );
@@ -124,13 +125,13 @@ class _MapsActivityState extends State<MapsActivity> {
     }
 
     //se il filtro per le colonnine EV è attivo, aggiungo i relativi marker
-    if (_showEv) {
+    if (_mostraColonnineEV) {
       for (final station in _currentEvStations) {
         _markers.add(
           Marker(
             markerId: MarkerId('ev_${station.ocmId}'),
             position: LatLng(station.latitudine, station.longitudine),
-            icon: _evIcon,
+            icon: _markerEV,
             onTap: () => _selectEvStation(station),
           ),
         );
@@ -171,7 +172,6 @@ class _MapsActivityState extends State<MapsActivity> {
         }
 
         //scarico i benzinai/colonnine vicine da Supabase nel luogo ricercato
-        //TODO:da capire se effetivamente ha senso metterli qui
         final newGas = await _gasRepo.fetchBenzinaiVicini(
           lat: loc.latitude,
           lon: loc.longitude,
@@ -270,9 +270,11 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione privata utilizzato per filtrare i marker che non sono dei benzinai
   void _toggleShowGas() {
     setState(() {
-      _showGas = !_showGas; //cambio lo stato del filtro per i benzinai
+      _mostraBenzinai =
+          !_mostraBenzinai; //cambio lo stato del filtro per i benzinai
       // pulisco eventuale selezione tra i tipi
-      if (!_showGas && _selectedGasStation != null) _selectedGasStation = null;
+      if (!_mostraBenzinai && _benzinaioSelezionato != null)
+        _benzinaioSelezionato = null;
       _buildMarkers();
     });
   }
@@ -280,9 +282,11 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione privata utilizzato per filtrare i marker che non sono delle colonnine elettriche
   void _toggleShowEv() {
     setState(() {
-      _showEv = !_showEv; //cambio lo stato del filtro per le colonnine EV
+      _mostraColonnineEV =
+          !_mostraColonnineEV; //cambio lo stato del filtro per le colonnine EV
       // pulisco eventuale selezione tra i tipi
-      if (!_showEv && _selectedEvStation != null) _selectedEvStation = null;
+      if (!_mostraColonnineEV && _colonninaSelezionata != null)
+        _colonninaSelezionata = null;
       _buildMarkers();
     });
   }
@@ -291,8 +295,8 @@ class _MapsActivityState extends State<MapsActivity> {
   void _selectGasStation(Benzinaio station) {
     //aggiorno lo stato dell'app, indicando il benzinaio selezionato
     setState(() {
-      _selectedGasStation = station;
-      _selectedEvStation = null;
+      _benzinaioSelezionato = station;
+      _colonninaSelezionata = null;
     });
   }
 
@@ -300,8 +304,8 @@ class _MapsActivityState extends State<MapsActivity> {
   void _selectEvStation(ColonninaEV station) {
     //aggiorno lo stato dell'app, indicando la colonnina di ricarica EV selezionata
     setState(() {
-      _selectedEvStation = station;
-      _selectedGasStation = null;
+      _colonninaSelezionata = station;
+      _benzinaioSelezionato = null;
     });
   }
 
@@ -310,8 +314,8 @@ class _MapsActivityState extends State<MapsActivity> {
   void _clearSelection() {
     //aggiorno lo stato della mappa, indicando che non ci sono stazioni selezionate
     setState(() {
-      _selectedGasStation = null;
-      _selectedEvStation = null;
+      _benzinaioSelezionato = null;
+      _colonninaSelezionata = null;
     });
   }
 
@@ -351,7 +355,7 @@ class _MapsActivityState extends State<MapsActivity> {
 
     //true se è selezionato un benzinaio o una colonnina EV (card visibile)
     final bool hasSelection =
-        _selectedGasStation != null || _selectedEvStation != null;
+        _benzinaioSelezionato != null || _colonninaSelezionata != null;
 
     return Scaffold(
       body: Stack(
@@ -401,8 +405,8 @@ class _MapsActivityState extends State<MapsActivity> {
 
           //FAB PER FILTRAGGIO MARKER
           _FilterButtons(
-            showGas: _showGas,
-            showEv: _showEv,
+            showGas: _mostraBenzinai,
+            showEv: _mostraColonnineEV,
             onToggleGas: _toggleShowGas,
             onToggleEv: _toggleShowEv,
           ),
@@ -442,10 +446,21 @@ class _MapsActivityState extends State<MapsActivity> {
             bottom: hasSelection ? -120 : 16,
             child: BottomNavBar(
               selected: _selectedSection,
-              onSectionSelected: (section) {
+              onSectionSelected: (section) async {
+                if (section == NavSection.profilo) {
+                  await Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => ProfiloActivity()));
+                  if (mounted) {
+                    setState(() => _selectedSection = NavSection.mappa);
+                  }
+                  return;
+                }
+                if (section == NavSection.salvati) {
+                  //TODO: qui andrà gestita la navigazione verso Salvati quando sarà pronta
+                }
                 setState(() => _selectedSection = section);
-                //TODO: qui andrà gestita la navigazione vera e propria verso
-                //le altre schermate (Salvati, Cerca, Profilo) quando saranno pronte
+                //TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
               },
             ),
           ),
@@ -456,8 +471,8 @@ class _MapsActivityState extends State<MapsActivity> {
 
   //METODO DI "GENERAZIONE" DELLA CARD (richiama station_card.dart)
   Widget _buildSelectedCard() {
-    if (_selectedGasStation != null) {
-      final station = _selectedGasStation!;
+    if (_benzinaioSelezionato != null) {
+      final station = _benzinaioSelezionato!;
 
       return GestureDetector(
         onTap: () {
@@ -489,7 +504,7 @@ class _MapsActivityState extends State<MapsActivity> {
       );
     }
 
-    final station = _selectedEvStation!;
+    final station = _colonninaSelezionata!;
     return GestureDetector(
       onTap: () {
         // Naviga verso la schermata di dettaglio passando la colonnina EV

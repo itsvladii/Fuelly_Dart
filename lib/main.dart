@@ -98,8 +98,8 @@ class _MyAppState extends State<MyApp> {
         context,
         MaterialPageRoute(
           builder: (context) => MapsActivity(
-            gasStations: _gasStations,
-            evStations: _evStations,
+            listaBenzinai: _gasStations,
+            listaColonnineEV: _evStations,
             userLocation: _userLocation,
           ),
         ),
@@ -171,17 +171,14 @@ class _MyAppState extends State<MyApp> {
                 fontStyle: FontStyle.italic,
               ),
             ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 20),
-              Text(
-                _errorMessage!,
-                style: const TextStyle(color: Colors.red, fontSize: 14),
-              ),
-            ],
             const SizedBox(height: 30),
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation(
-                Color.fromRGBO(223, 255, 0, 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 80.0),
+              child: const LinearProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  Color.fromRGBO(223, 255, 0, 1),
+                ),
+                backgroundColor: Color.fromRGBO(223, 255, 0, 0.3),
               ),
             ),
           ],

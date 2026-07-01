@@ -58,8 +58,8 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(
           //passo alla MapsActivity
           builder: (context) => MapsActivity(
-            gasStations: widget.listaBenzinai!,
-            evStations: widget.listaColonnine!,
+            listaBenzinai: widget.listaBenzinai!,
+            listaColonnineEV: widget.listaColonnine!,
             userLocation: widget.userLocation!,
           ),
         ),
