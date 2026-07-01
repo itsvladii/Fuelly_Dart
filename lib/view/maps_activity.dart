@@ -11,6 +11,7 @@ import 'components/bottom_navbar.dart';
 import './dettagli/dettagli_benzinaio.dart';
 import './dettagli/dettagli_colonninaEV.dart';
 import './profilo_activity.dart';
+import './salvati_activity.dart';
 
 //FIXME:cercare di migliorare le prestazioni dell'app, con la ricerca ci mette piuttosto tanto (ma funzia quindi fottesega)
 //classe che gestisce il widget della mappa
@@ -457,7 +458,15 @@ class _MapsActivityState extends State<MapsActivity> {
                   return;
                 }
                 if (section == NavSection.salvati) {
-                  //TODO: qui andrà gestita la navigazione verso Salvati quando sarà pronta
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          SavedScreen(userLocation: widget.userLocation),
+                    ),
+                  );
+                  if (mounted) {
+                    setState(() => _selectedSection = NavSection.mappa);
+                  }
                 }
                 setState(() => _selectedSection = section);
                 //TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta

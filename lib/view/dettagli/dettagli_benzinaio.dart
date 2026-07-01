@@ -3,8 +3,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vector_graphics/vector_graphics.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/benzinaio.dart';
 import '../../models/benzinaio_repository.dart';
@@ -65,7 +65,7 @@ String _buildGasStationShareText(Benzinaio station) {
 // WIDGET DETTAGLI PER BENZINAI
 // ==========================================
 
-class DettagliBenzinaio extends StatelessWidget {
+class DettagliBenzinaio extends StatefulWidget {
   final Benzinaio station; //benzinaio
   final LatLng userLocation; //posizione dell'utente
 
@@ -80,15 +80,76 @@ class DettagliBenzinaio extends StatelessWidget {
     required this.userLocation,
   });
 
+  @override
+  State<DettagliBenzinaio> createState() => _DettagliBenzinaioState();
+}
+
+class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
+  final BenzinaioRepository _repo = BenzinaioRepository();
+
+  bool _isSaved = false; //true se il benzinaio è già nei salvati dell'utente
+  bool _isTogglingBookmark = false; //true mentre la chiamata al DB è in corso
+
+  //funzione di inizializzazione: controlla subito se il benzinaio è già salvato
+  @override
+  void initState() {
+    super.initState();
+    _checkIfSaved();
+  }
+
+  //controlla se il benzinaio è già salvato dall'utente corrente
+  Future<void> _checkIfSaved() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final saved = await _repo.isSaved(user.id, widget.station.idImpianto);
+      if (mounted) setState(() => _isSaved = saved);
+    } catch (_) {}
+  }
+
+  //aggiunge o rimuove il benzinaio dai salvati
+  Future<void> _toggleBookmark() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Devi effettuare il login per salvare.')),
+      );
+      return;
+    }
+    setState(() => _isTogglingBookmark = true);
+    try {
+      final nowSaved = await _repo.toggleSaved(
+        user.id,
+        widget.station.idImpianto,
+      );
+      if (!mounted) return;
+      setState(() => _isSaved = nowSaved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+    } finally {
+      if (mounted) setState(() => _isTogglingBookmark = false);
+    }
+  }
+
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
     //calcolo della distanza tra l'utente e la stazione
     final double distanceMeters = Geolocator.distanceBetween(
-      userLocation.latitude,
-      userLocation.longitude,
-      station.latitudine,
-      station.longitudine,
+      widget.userLocation.latitude,
+      widget.userLocation.longitude,
+      widget.station.latitudine,
+      widget.station.longitudine,
     );
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
@@ -98,7 +159,7 @@ class DettagliBenzinaio extends StatelessWidget {
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
         appBar: AppBar(
-          backgroundColor: headerColor,
+          backgroundColor: DettagliBenzinaio.headerColor,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -107,15 +168,30 @@ class DettagliBenzinaio extends StatelessWidget {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              //TODO:cambiare il metodo deprecato
-              onPressed: () => Share.share(_buildGasStationShareText(station)),
+              onPressed: () =>
+                  Share.share(_buildGasStationShareText(widget.station)),
             ),
-            IconButton(
-              icon: const Icon(Icons.bookmark_border, color: Colors.white),
-              onPressed: () {
-                /* TODO: Salvataggio */
-              },
-            ),
+            _isTogglingBookmark
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    icon: Icon(
+                      _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      color: _isSaved
+                          ? DettagliBenzinaio.accentColor
+                          : Colors.white,
+                    ),
+                    onPressed: _toggleBookmark,
+                  ),
           ],
         ),
         //CORPO PRINCIPALE (lista di carburanti, recensioni ect.)
@@ -124,23 +200,23 @@ class DettagliBenzinaio extends StatelessWidget {
             // --- HEADER ---
             HeaderDettagliStazione(
               //header della schermata
-              title: station.bandiera ?? 'Stazione Sconosciuta',
-              address: station.indirizzo ?? '',
-              city: station.comune ?? '',
+              title: widget.station.bandiera ?? 'Stazione Sconosciuta',
+              address: widget.station.indirizzo ?? '',
+              city: widget.station.comune ?? '',
               distanceLabel: formatDistance(distanceMeters),
-              logoAsset: station.logoAsset,
-              headerColor: headerColor,
-              accentColor: accentColor,
+              logoAsset: widget.station.logoAsset,
+              headerColor: DettagliBenzinaio.headerColor,
+              accentColor: DettagliBenzinaio.accentColor,
             ),
 
             // --- TAB BAR ---
             Container(
-              color: headerColor,
+              color: DettagliBenzinaio.headerColor,
               child: TabBar(
-                indicatorColor: accentColor,
+                indicatorColor: DettagliBenzinaio.accentColor,
                 indicatorWeight: 3,
                 indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: accentColor,
+                labelColor: DettagliBenzinaio.accentColor,
                 unselectedLabelColor: Colors.white54,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.bold,
@@ -159,11 +235,14 @@ class DettagliBenzinaio extends StatelessWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  _ListaCarburanti(station: station, accentColor: accentColor),
-                  _SezioneInfoBenzinaio(
-                    station: station,
-                    headerColor: headerColor,
-                    accentColor: accentColor,
+                  _GasPricesList(
+                    station: widget.station,
+                    accentColor: DettagliBenzinaio.accentColor,
+                  ),
+                  _GasStationInfoTab(
+                    station: widget.station,
+                    headerColor: DettagliBenzinaio.headerColor,
+                    accentColor: DettagliBenzinaio.accentColor,
                   ),
                 ],
               ),
@@ -181,11 +260,11 @@ class DettagliBenzinaio extends StatelessWidget {
                 //azione da eseguire al click sul pulsante "Ottieni indicazioni"
                 onPressed: () => openGoogleMapsDirections(
                   context,
-                  station.latitudine,
-                  station.longitudine,
+                  widget.station.latitudine,
+                  widget.station.longitudine,
                 ),
-                backgroundColor: accentColor,
-                foregroundColor: headerColor,
+                backgroundColor: DettagliBenzinaio.accentColor,
+                foregroundColor: DettagliBenzinaio.headerColor,
               ),
             ),
           ),
@@ -196,19 +275,19 @@ class DettagliBenzinaio extends StatelessWidget {
 }
 
 //widget privato per la lista di prezzi della stazione
-class _ListaCarburanti extends StatefulWidget {
+class _GasPricesList extends StatefulWidget {
   final Benzinaio station; //dati della stazione
   final Color accentColor; //colore "secondario"
 
   //costruttore del widget
-  const _ListaCarburanti({required this.station, required this.accentColor});
+  const _GasPricesList({required this.station, required this.accentColor});
 
   @override
-  State<_ListaCarburanti> createState() => _ListaCarburantiState();
+  State<_GasPricesList> createState() => _GasPricesListState();
 }
 
 //stato del widget _GasPricesList
-class _ListaCarburantiState extends State<_ListaCarburanti> {
+class _GasPricesListState extends State<_GasPricesList> {
   bool _isServito =
       false; //booleano per verificare se il servito è attivo o meno
   final BenzinaioRepository _repo =
@@ -327,9 +406,7 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
     if (_prezzi == null) {
       return const Padding(
         padding: EdgeInsets.only(top: 32),
-        child: Center(
-          child: CircularProgressIndicator(color: Color(0xFF76FF03)),
-        ),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -394,11 +471,14 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
       child: Row(
         children: [
           VectorGraphic(
+            //icona del carburante
             loader: const AssetBytesLoader('assets/icons/gas/fuel_pump.vec'),
             width: 30,
             height: 30,
             colorFilter: ColorFilter.mode(
-              _coloreCarburante(prezzo.descCarburante),
+              _coloreCarburante(
+                prezzo.descCarburante,
+              ), //colore in base al carburante
               BlendMode.srcIn,
             ),
           ),
@@ -453,24 +533,24 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
 }
 
 //widget privato per il tab "INFO" della schermata di dettaglio di un benzinaio
-class _SezioneInfoBenzinaio extends StatefulWidget {
+class _GasStationInfoTab extends StatefulWidget {
   final Benzinaio station; //dati della stazione
   final Color headerColor; //colore "primario"
   final Color accentColor; //colore "secondario"
 
   //costruttore del widget
-  const _SezioneInfoBenzinaio({
+  const _GasStationInfoTab({
     required this.station,
     required this.headerColor,
     required this.accentColor,
   });
 
   @override
-  State<_SezioneInfoBenzinaio> createState() => _SezioneInfoBenzinaioState();
+  State<_GasStationInfoTab> createState() => _GasStationInfoTabState();
 }
 
 //stato del widget _GasStationInfoTab
-class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
+class _GasStationInfoTabState extends State<_GasStationInfoTab> {
   //repository per le chiamate al database
   final BenzinaioRepository _repo = BenzinaioRepository();
 
@@ -541,7 +621,7 @@ class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
     final apStr = _aperturaController.text.trim();
     final chStr = _chiusuraController.text.trim();
 
-    //gli orari sono obbligatori da inserire
+    //gli orari sono obbligatori, esattamente come nella versione Kotlin
     if (apStr.isEmpty || chStr.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -586,7 +666,7 @@ class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
   }
 
   //funzione che gestisce la segnalazione di un'informazione errata,
-  //aprendo il client email con un messaggio precompilato
+  //aprendo il client email con un messaggio precompilato (come nella versione Kotlin)
   Future<void> _onSegnala() async {
     final nome = widget.station.bandiera ?? 'Stazione sconosciuta';
     final uri = Uri(
@@ -612,9 +692,7 @@ class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
     final gestore = widget.station.gestore; //nome del gestore (se presente)
 
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF76FF03)),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     return SingleChildScrollView(
@@ -758,7 +836,8 @@ class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                          color: Color(0xFF76FF03),
+                          strokeWidth: 2,
+                          color: widget.headerColor,
                         ),
                       )
                     : const Icon(Icons.save, size: 18),
@@ -778,7 +857,7 @@ class _SezioneInfoBenzinaioState extends State<_SezioneInfoBenzinaio> {
   }
 }
 
-//widget privato per una "card" generica usata nel tab INFO (per gli orari di servizio, i servizi ect.)
+//widget privato per una "card" generica usata nel tab INFO
 class _InfoCard extends StatelessWidget {
   final String? title; //titolo della card (opzionale)
   final Widget child; //contenuto della card
@@ -819,7 +898,7 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-//widget privato per un campo di testo del tab INFO
+//widget privato per un campo di testo del tab INFO (stile coerente con lo screenshot)
 class _InfoTextField extends StatelessWidget {
   final TextEditingController controller; //controller del campo
   final String label; //etichetta del campo

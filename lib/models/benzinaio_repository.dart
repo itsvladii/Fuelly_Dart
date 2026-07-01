@@ -98,4 +98,53 @@ class BenzinaioRepository {
 
     return InfoBenzinaio.fromMap(response);
   }
+
+  //funzione per ottenere i distributori di benzina salvati dall'utente
+  Future<List<Benzinaio>> fetchSavedGasStations(String userId) async {
+    final response = await _client.rpc(
+      'get_benzinai_salvati',
+      params: {'user_id': userId},
+    );
+
+    final List<dynamic> data = response as List<dynamic>;
+    return data
+        .map((e) => Benzinaio.fromMap(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  //funzione che aggiunge/rimuove un benzinaio dai salvati dell'utente,
+  //restituendo true se ora risulta salvato, false se è stato rimosso
+  Future<bool> toggleSaved(String userId, int idImpianto) async {
+    const tabella = 'salvati_benzinai';
+    final esistente = await _client
+        .from(tabella)
+        .select()
+        .eq('idUtente', userId)
+        .eq('idImpianto', idImpianto);
+
+    if ((esistente as List).isNotEmpty) {
+      await _client
+          .from(tabella)
+          .delete()
+          .eq('idUtente', userId)
+          .eq('idImpianto', idImpianto);
+      return false; //ora non è più salvato
+    } else {
+      await _client.from(tabella).insert({
+        'idUtente': userId,
+        'idImpianto': idImpianto,
+      });
+      return true; //ora è salvato
+    }
+  }
+
+  //funzione che verifica se un benzinaio è già salvato dall'utente
+  Future<bool> isSaved(String userId, int idImpianto) async {
+    final response = await _client
+        .from('salvati_benzinai')
+        .select()
+        .eq('idUtente', userId)
+        .eq('idImpianto', idImpianto);
+    return (response as List).isNotEmpty;
+  }
 }

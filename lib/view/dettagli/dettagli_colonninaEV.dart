@@ -5,6 +5,8 @@ import 'package:vector_graphics/vector_graphics.dart';
 import '../../models/colonninaEV.dart';
 import '../components/dettagli_stazioni.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../models/colonninaEV_repository.dart';
 
 // ==========================================
 // WIDGET DETTAGLI PER COLONNINE ELETTRICHE
@@ -71,7 +73,7 @@ String buildEvStationShareText(ColonninaEV station) {
   return sb.toString();
 }
 
-class DettagliColonninaEV extends StatelessWidget {
+class DettagliColonninaEV extends StatefulWidget {
   final ColonninaEV station; //dati della colonnina EV
   final LatLng userLocation; //localizzazione dell'utente
 
@@ -86,23 +88,84 @@ class DettagliColonninaEV extends StatelessWidget {
     required this.userLocation,
   });
 
+  @override
+  State<DettagliColonninaEV> createState() => _DettagliColonninaEVState();
+}
+
+class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
+  final ColonninaEVRepository _repo = ColonninaEVRepository();
+
+  bool _isSaved = false; //true se la colonnina è già nei salvati dell'utente
+  bool _isTogglingBookmark = false; //true mentre la chiamata al DB è in corso
+
+  //funzione di inizializzazione: controlla subito se la colonnina è già salvata
+  @override
+  void initState() {
+    super.initState();
+    _checkIfSaved();
+  }
+
+  //controlla se la colonnina è già salvata dall'utente corrente
+  Future<void> _checkIfSaved() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final saved = await _repo.isSaved(user.id, widget.station.ocmId);
+      if (mounted) setState(() => _isSaved = saved);
+    } catch (_) {}
+  }
+
+  //aggiunge o rimuove la colonnina dai salvati
+  Future<void> _toggleBookmark() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Devi effettuare il login per salvare.')),
+      );
+      return;
+    }
+    setState(() => _isTogglingBookmark = true);
+    try {
+      final nowSaved = await _repo.toggleSaved(user.id, widget.station.ocmId);
+      if (!mounted) return;
+      setState(() => _isSaved = nowSaved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+    } finally {
+      if (mounted) setState(() => _isTogglingBookmark = false);
+    }
+  }
+
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
     //calcolo della distanza della colonnina dalla posizione dell'utente
     final double distanceMeters = Geolocator.distanceBetween(
-      userLocation.latitude,
-      userLocation.longitude,
-      station.latitudine,
-      station.longitudine,
+      widget.userLocation.latitude,
+      widget.userLocation.longitude,
+      widget.station.latitudine,
+      widget.station.longitudine,
     );
 
     //formattazione del titolo della schermata (nome e operatore)
     String title;
-    final nome = station.nome;
-    final operatore = station.operatoreNome;
-
-    title = nome ?? operatore ?? 'Colonnina EV';
+    final nome = widget.station.nome;
+    final operatore = widget.station.operatoreNome;
+    if (nome != null && operatore != null) {
+      title = '$nome | $operatore';
+    } else {
+      title = nome ?? operatore ?? 'Colonnina EV';
+    }
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
     return DefaultTabController(
@@ -111,7 +174,7 @@ class DettagliColonninaEV extends StatelessWidget {
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
         appBar: AppBar(
-          backgroundColor: headerColor,
+          backgroundColor: DettagliColonninaEV.headerColor,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -120,17 +183,30 @@ class DettagliColonninaEV extends StatelessWidget {
           actions: [
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
-              onPressed: () {
-                //TODO:cambiare il metodo deprecato
-                Share.share(buildEvStationShareText(station));
-              },
+              onPressed: () =>
+                  Share.share(buildEvStationShareText(widget.station)),
             ),
-            IconButton(
-              icon: const Icon(Icons.bookmark_border, color: Colors.white),
-              onPressed: () {
-                /* TODO: Salvataggio */
-              },
-            ),
+            _isTogglingBookmark
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    icon: Icon(
+                      _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      color: _isSaved
+                          ? DettagliColonninaEV.accentColor
+                          : Colors.white,
+                    ),
+                    onPressed: _toggleBookmark,
+                  ),
           ],
         ),
         //CORPO PRINCIPALE (lista di connettori, recensioni ect.)
@@ -139,22 +215,22 @@ class DettagliColonninaEV extends StatelessWidget {
             // --- HEADER ---
             HeaderDettagliStazione(
               title: title,
-              address: station.indirizzo ?? '',
-              city: station.comune ?? '',
+              address: widget.station.indirizzo ?? '',
+              city: widget.station.comune ?? '',
               distanceLabel: formatDistance(distanceMeters),
-              logoAsset: station.logoAsset,
-              headerColor: headerColor,
-              accentColor: accentColor,
+              logoAsset: widget.station.logoAsset,
+              headerColor: DettagliColonninaEV.headerColor,
+              accentColor: DettagliColonninaEV.accentColor,
             ),
 
             // --- TAB BAR ---
             Container(
-              color: headerColor,
+              color: DettagliColonninaEV.headerColor,
               child: TabBar(
-                indicatorColor: accentColor,
+                indicatorColor: DettagliColonninaEV.accentColor,
                 indicatorWeight: 3,
                 indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: accentColor,
+                labelColor: DettagliColonninaEV.accentColor,
                 unselectedLabelColor: Colors.white54,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.bold,
@@ -169,7 +245,7 @@ class DettagliColonninaEV extends StatelessWidget {
             // --- TAB VIEWS ---
             Expanded(
               child: TabBarView(
-                children: [_ListaConnettoriEV(station: station)],
+                children: [_EvConnectorsList(station: widget.station)],
               ),
             ),
           ],
@@ -179,18 +255,16 @@ class DettagliColonninaEV extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
-              width: double
-                  .infinity, //larghezza massima (infinity indica la larghezza massima consentita dal padre)
+              width: double.infinity,
               height: 50,
               child: BottoneOttieniIndicazioni(
                 //pulsante "Ottieni indicazioni"
                 onPressed: () => openGoogleMapsDirections(
                   context,
-                  station.latitudine,
-                  station.longitudine,
+                  widget.station.latitudine,
+                  widget.station.longitudine,
                 ),
-                //colore del pulsante
-                backgroundColor: accentColor,
+                backgroundColor: DettagliColonninaEV.accentColor,
                 foregroundColor: Colors.black,
               ),
             ),
@@ -202,11 +276,11 @@ class DettagliColonninaEV extends StatelessWidget {
 }
 
 //widget privato per la lista di connettori della colonnina
-class _ListaConnettoriEV extends StatelessWidget {
+class _EvConnectorsList extends StatelessWidget {
   final ColonninaEV station; //dati della colonnina EV
 
   //costruttore del widget
-  const _ListaConnettoriEV({required this.station});
+  const _EvConnectorsList({required this.station});
 
   //metodo principale di costruzione dell'UI
   @override

@@ -27,4 +27,54 @@ class ColonninaEVRepository {
         .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
         .toList();
   }
+
+  //funzione per ottenere le colonnine di ricarica salvate dall'utente
+  Future<List<ColonninaEV>> fetchSavedEvStations(String userId) async {
+    final response = await _client.rpc(
+      'get_colonnine_salvati',
+      params: {'user_id': userId},
+    );
+
+    final List<dynamic> data = response as List<dynamic>;
+    return data
+        .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  //funzione che aggiunge/rimuove una colonnina dai salvati dell'utente,
+  //restituendo true se ora risulta salvata, false se è stata rimossa
+  //(il parametro "ocmId" corrisponde alla colonna "idImpianto" su Supabase)
+  Future<bool> toggleSaved(String userId, int ocmId) async {
+    const tabella = 'salvati_ev';
+    final esistente = await _client
+        .from(tabella)
+        .select()
+        .eq('idUtente', userId)
+        .eq('idImpianto', ocmId);
+
+    if ((esistente as List).isNotEmpty) {
+      await _client
+          .from(tabella)
+          .delete()
+          .eq('idUtente', userId)
+          .eq('idImpianto', ocmId);
+      return false; //ora non è più salvata
+    } else {
+      await _client.from(tabella).insert({
+        'idUtente': userId,
+        'idImpianto': ocmId,
+      });
+      return true; //ora è salvata
+    }
+  }
+
+  //funzione che verifica se una colonnina è già salvata dall'utente
+  Future<bool> isSaved(String userId, int ocmId) async {
+    final response = await _client
+        .from('salvati_ev')
+        .select()
+        .eq('idUtente', userId)
+        .eq('idImpianto', ocmId);
+    return (response as List).isNotEmpty;
+  }
 }
