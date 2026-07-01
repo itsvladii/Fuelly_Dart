@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../main.dart' show MyApp;
 import 'auth/auth_shared.dart';
 import 'auth/login_screen.dart';
 import 'auth/register_screen.dart';
+import 'components/bottom_navbar.dart';
+import 'salvati_activity.dart';
 
 //schermata profilo
 class ProfiloActivity extends StatefulWidget {
-  const ProfiloActivity({super.key});
+  final LatLng? userLocation;
+
+  const ProfiloActivity({super.key, this.userLocation});
 
   @override
   State<ProfiloActivity> createState() => _ProfiloActivityState();
@@ -62,13 +67,45 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
         ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: user != null
-              ? _buildCard(nome, user.email ?? '')
-              : _buildLoggedOutView(),
-        ),
+      body: Stack(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: user != null
+                  ? _buildCard(nome, user.email ?? '')
+                  : _buildLoggedOutView(),
+            ),
+          ),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: BottomNavBar(
+              selected: NavSection.profilo,
+              onSectionSelected: (section) {
+                if (section == NavSection.mappa) {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                } else if (section == NavSection.salvati) {
+                  if (widget.userLocation != null) {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            SavedScreen(userLocation: widget.userLocation!),
+                      ),
+                    );
+                  } else {
+                    // Se non ho la posizione, torno alla mappa che la gestirà
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                }
+                // TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -33,8 +33,6 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   List<Benzinaio> _gasStations = []; //lista dei benzinai
   List<ColonninaEV> _evStations = []; //lista delle colonnine di ricarica
-  String?
-  _errorMessage; //stringa per eventuali messaggi di errore durante il caricamento dei dati
   LatLng _userLocation = const LatLng(
     43.5942000,
     13.5033700,
@@ -78,7 +76,7 @@ class _MyAppState extends State<MyApp> {
       if (mounted) _proseguiDopoCaricamento();
     } catch (e) {
       setState(() {
-        _errorMessage = 'Errore: $e';
+        /* */
       });
       //anche in caso di errore, proseguo verso mappa o login
       //(senza dati nearby precaricati, l'utente potrà comunque cercare manualmente)

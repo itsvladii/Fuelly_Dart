@@ -7,11 +7,11 @@ import '../models/benzinaio_repository.dart';
 import '../models/colonninaEV.dart';
 import '../models/colonninaEV_repository.dart';
 import 'auth/login_screen.dart';
+import 'components/bottom_navbar.dart';
 import 'components/station_card.dart';
 import 'dettagli/dettagli_benzinaio.dart';
 import 'dettagli/dettagli_colonninaEV.dart';
-
-//TODO:implementare la bottom navigation bar per passare tra le schermate principali (Maps, Salvati, Profilo)
+import 'profilo_activity.dart';
 
 //enum che rappresenta il tipo di stazioni mostrate nella schermata Salvati
 enum _SavedTab { benzinai, ev }
@@ -98,32 +98,60 @@ class _SavedScreenState extends State<SavedScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            //HEADER VERDE CON TITOLO E TOGGLE
-            _SavedHeader(
-              selectedTab: _selectedTab,
-              onTabSelected: (tab) => setState(() => _selectedTab = tab),
-            ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                //HEADER VERDE CON TITOLO E TOGGLE
+                _SavedHeader(
+                  selectedTab: _selectedTab,
+                  onTabSelected: (tab) => setState(() => _selectedTab = tab),
+                ),
 
-            //CONTENUTO (lista o stato vuoto/non loggato)
-            Expanded(
-              child: user == null
-                  ? _buildLoggedOutState()
-                  : _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _errorMessage != null
-                  ? Center(child: Text(_errorMessage!))
-                  : RefreshIndicator(
-                      onRefresh: _caricaSalvati,
-                      child: _selectedTab == _SavedTab.benzinai
-                          ? _buildGasList()
-                          : _buildEvList(),
-                    ),
+                //CONTENUTO (lista o stato vuoto/non loggato)
+                Expanded(
+                  child: user == null
+                      ? _buildLoggedOutState()
+                      : _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _errorMessage != null
+                      ? Center(child: Text(_errorMessage!))
+                      : RefreshIndicator(
+                          onRefresh: _caricaSalvati,
+                          child: _selectedTab == _SavedTab.benzinai
+                              ? _buildGasList()
+                              : _buildEvList(),
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          //BOTTOM NAVIGATION BAR
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: BottomNavBar(
+              selected: NavSection.salvati,
+              onSectionSelected: (section) async {
+                if (section == NavSection.mappa) {
+                  Navigator.of(context).pop();
+                } else if (section == NavSection.profilo) {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProfiloActivity(userLocation: widget.userLocation),
+                    ),
+                  );
+                }
+                // TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

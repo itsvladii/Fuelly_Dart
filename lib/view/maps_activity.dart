@@ -449,9 +449,12 @@ class _MapsActivityState extends State<MapsActivity> {
               selected: _selectedSection,
               onSectionSelected: (section) async {
                 if (section == NavSection.profilo) {
-                  await Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => ProfiloActivity()));
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProfiloActivity(userLocation: widget.userLocation),
+                    ),
+                  );
                   if (mounted) {
                     setState(() => _selectedSection = NavSection.mappa);
                   }
