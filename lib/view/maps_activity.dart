@@ -12,6 +12,7 @@ import './dettagli/dettagli_benzinaio.dart';
 import './dettagli/dettagli_colonninaEV.dart';
 import './profilo_activity.dart';
 import './salvati_activity.dart';
+//import './ricerca_activity.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -445,7 +446,9 @@ class _MapsActivityState extends State<MapsActivity> {
             curve: Curves.easeInOut,
             left: 16,
             right: 16,
-            bottom: hasSelection ? -120 : 16,
+            bottom: hasSelection
+                ? -120
+                : (16 + MediaQuery.of(context).viewPadding.bottom),
             child: BottomNavBar(
               selected: _selectedSection,
               onSectionSelected: (section) async {
@@ -472,8 +475,14 @@ class _MapsActivityState extends State<MapsActivity> {
                     setState(() => _selectedSection = SezioniNavbar.mappa);
                   }
                 }
-                setState(() => _selectedSection = section);
-                //TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
+                /*if (section == SezioniNavbar.cerca) {
+                  await Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => CercaScreen()));
+                  if (mounted) {
+                    setState(() => _selectedSection = SezioniNavbar.mappa);
+                  }
+                }*/
               },
             ),
           ),
@@ -687,7 +696,9 @@ class _SearchAreaButton extends StatelessWidget {
         milliseconds: 250,
       ), //durata animazione di fade-in
       curve: Curves.easeInOut, //tipo di interpolazione dell'animazione
-      bottom: showButton && !hasSelection ? 110 : -60,
+      bottom: showButton && !hasSelection
+          ? (110 + MediaQuery.of(context).viewPadding.bottom)
+          : -60,
       // Nascondi il pulsante se una card è visibile
       left: 0,
       right: 0,
@@ -735,7 +746,12 @@ class _PulsanteVaiPosizioneUtente extends StatelessWidget {
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
-      bottom: hasSelection ? -80 : 106, // Nascondi se una card è selezionata
+      bottom: hasSelection
+          ? -80
+          : (106 +
+                MediaQuery.of(
+                  context,
+                ).viewPadding.bottom), // Nascondi se una card è selezionata
       right: 16,
       child: FloatingActionButton(
         heroTag: 'goto_user',
