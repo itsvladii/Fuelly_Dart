@@ -394,8 +394,9 @@ class _MapsActivityState extends State<MapsActivity> {
               target: _center,
               zoom: 13.0,
             ), //posizione iniziale della "camera" della mappa
-            zoomControlsEnabled:
-                false, //rimossi i pulsanti di zoom default di Maps
+            zoomControlsEnabled: false, //rimossi i pulsanti di zoom default di Maps
+            rotateGesturesEnabled: false, //disabilita la rotazione della mappa
+            tiltGesturesEnabled: false, //disabilita la inclinazione della mappa
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
             onCameraMove: (CameraPosition position) {
