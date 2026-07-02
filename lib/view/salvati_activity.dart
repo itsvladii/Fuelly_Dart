@@ -97,6 +97,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 //HEADER VERDE CON TITOLO E TOGGLE
@@ -125,7 +126,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
             curve: Curves.easeInOut,
             left: 16,
             right: 16,
-            bottom: 16,
+            bottom: 16 + MediaQuery.of(context).viewPadding.bottom,
             child: BottomNavBar(
               selected: SezioniNavbar.salvati,
               onSectionSelected: (section) async {
@@ -155,7 +156,12 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
       return _buildListaVuota('Nessun benzinaio salvato');
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        100 + MediaQuery.of(context).viewPadding.bottom,
+      ),
       itemCount: _benzinaiSalvati.length,
       itemBuilder: (context, index) {
         final s = _benzinaiSalvati[index];
@@ -207,7 +213,12 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
       return _buildListaVuota('Nessuna colonnina salvata');
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        100 + MediaQuery.of(context).viewPadding.bottom,
+      ),
       itemCount: _colonnineSalvate.length,
       itemBuilder: (context, index) {
         final s = _colonnineSalvate[index];
