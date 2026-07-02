@@ -433,9 +433,12 @@ class _MapsActivityState extends State<MapsActivity> {
             Align(
               alignment: Alignment.bottomCenter, //allineato in basso al centro
               child: Padding(
-                padding: const EdgeInsets.all(
-                  16.0,
-                ), //padding di 16px da ogni lato
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.of(context).viewPadding.bottom,
+                ),
                 child: _buildSelectedCard(), //widget della card
               ),
             ),
