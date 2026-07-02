@@ -301,6 +301,15 @@ class _MapsActivityState extends State<MapsActivity> {
       _benzinaioSelezionato = station;
       _colonninaSelezionata = null;
     });
+
+    // Sposta la camera per centrare il marker (leggermente spostato verso l'alto per non essere coperto dalla card)
+    if (_mapController != null) {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLng(
+          LatLng(station.latitudine - 0.003, station.longitudine),
+        ),
+      );
+    }
   }
 
   //funzione privata che "seleziona" una colonnina di ricarica EV
@@ -310,6 +319,15 @@ class _MapsActivityState extends State<MapsActivity> {
       _colonninaSelezionata = station;
       _benzinaioSelezionato = null;
     });
+
+    // Sposta la camera per centrare il marker (leggermente spostato verso l'alto per non essere coperto dalla card)
+    if (_mapController != null) {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLng(
+          LatLng(station.latitudine - 0.003, station.longitudine),
+        ),
+      );
+    }
   }
 
   //funzione privata che pulisce la selezione di un benzinaio o di una colonnina di ricarica EV
@@ -437,7 +455,7 @@ class _MapsActivityState extends State<MapsActivity> {
                   16,
                   16,
                   16,
-                  16 + MediaQuery.of(context).viewPadding.bottom,
+                  30 + MediaQuery.of(context).viewPadding.bottom, // Aumentato per evitare i pulsanti di navigazione
                 ),
                 child: _buildSelectedCard(), //widget della card
               ),
