@@ -455,29 +455,33 @@ class _MapsActivityState extends State<MapsActivity> {
             child: BottomNavBar(
               selected: _selectedSection,
               onSectionSelected: (section) async {
+                if (section == SezioniNavbar.mappa) return; // Già sulla mappa
+
+                // Aggiorna lo stato locale per mostrare l'elemento selezionato durante la transizione
+                setState(() => _selectedSection = section);
+
                 if (section == SezioniNavbar.profilo) {
                   await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProfiloActivity(userLocation: widget.userLocation),
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        ProfiloActivity(userLocation: widget.userLocation),
                     ),
                   );
-                  if (mounted) {
-                    setState(() => _selectedSection = SezioniNavbar.mappa);
-                  }
-                  return;
                 }
-                if (section == SezioniNavbar.salvati) {
+                else if (section == SezioniNavbar.salvati) {
                   await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          SalvatiActivity(userLocation: widget.userLocation),
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        SalvatiActivity(userLocation: widget.userLocation),
                     ),
                   );
-                  if (mounted) {
-                    setState(() => _selectedSection = SezioniNavbar.mappa);
-                  }
                 }
+
+                // Quando si torna alla MapsActivity (tramite pop), resettiamo la selezione su mappa
+                if (mounted) {
+                  setState(() => _selectedSection = SezioniNavbar.mappa);
+                }
+
                 /*if (section == SezioniNavbar.cerca) {
                   await Navigator.of(
                     context,

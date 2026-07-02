@@ -130,8 +130,9 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
               selected: SezioniNavbar.salvati,
               onSectionSelected: (section) async {
                 if (section == SezioniNavbar.mappa) {
-                  Navigator.of(context).pop();
+                  Navigator.of(context).popUntil((route) => route.isFirst); // Torna indietro alla MapsActivity
                 } else if (section == SezioniNavbar.profilo) {
+                  // Usa pushReplacement se vuoi che Profilo sostituisca Salvati nella cronologia
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
