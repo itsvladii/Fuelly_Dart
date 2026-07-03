@@ -60,6 +60,7 @@ class _MapsActivityState extends State<MapsActivity> {
       false; //booleano per mostrare il pulsante "cerca in questa area"
   LatLng? _currentCameraCenter; //coordinate della posizione della camera
   bool _isFirstLoad = true;
+  bool _isMovingToUserLocation = false; // Flag per gestire il riposizionamento utente
 
   //metodo di inizializzazione dello stato
   @override
@@ -347,12 +348,41 @@ class _MapsActivityState extends State<MapsActivity> {
   //funzione asincrona privata che sposta la camera della mappa alla posizone dell'utente
   Future<void> _vaiPosizioneUtente() async {
     if (_mapController == null) return;
-    //se il mapController è definito, sposto la camera alla posizione dell'utente
+
+    setState(() {
+      _showSearchAreaButton = false;
+      _isSearching = true;
+      _isMovingToUserLocation = true;
+    });
+
+    // Sposta la camera alla posizione dell'utente
     await _mapController!.animateCamera(
       CameraUpdate.newCameraPosition(
         CameraPosition(target: widget.userLocation, zoom: 14.0),
       ),
     );
+
+    // Ricarica le stazioni basate sulla posizione dell'utente
+    try {
+      final lat = widget.userLocation.latitude;
+      final lon = widget.userLocation.longitude;
+
+      final newGas = await _gasRepo.fetchBenzinaiVicini(lat: lat, lon: lon);
+      final newEv = await _evRepo.fetchColonnineVicine(lat: lat, lon: lon);
+
+      setState(() {
+        _currentGasStations = newGas;
+        _currentEvStations = newEv;
+        _rimuoviSelezioneStazione();
+      });
+      _buildMarkers();
+    } catch (e) {
+      // Errore silenzioso o snackbar
+    } finally {
+      setState(() {
+        _isSearching = false;
+      });
+    }
   }
 
   // ==========================================
@@ -407,6 +437,13 @@ class _MapsActivityState extends State<MapsActivity> {
             onCameraMove: (CameraPosition position) {
               // Aggiorna le coordinate in silenzio senza ricaricare l'interfaccia
               _currentCameraCenter = position.target;
+
+              // Se l'utente si sposta manualmente, mostra il pulsante di ricerca
+              if (!_isMovingToUserLocation && !_showSearchAreaButton && !_isFirstLoad) {
+                setState(() {
+                  _showSearchAreaButton = true;
+                });
+              }
             },
             onCameraIdle: () {
               //quando la mappa è "ferma", mostra il bottone (se non è il primo caricamento)
@@ -414,7 +451,14 @@ class _MapsActivityState extends State<MapsActivity> {
                 _isFirstLoad = false;
                 return;
               }
-              if (!_isSearching) {
+
+              // Se abbiamo finito di spostarci verso l'utente, resettiamo il flag
+              if (_isMovingToUserLocation) {
+                _isMovingToUserLocation = false;
+                return;
+              }
+
+              if (!_isSearching && !_showSearchAreaButton) {
                 setState(() {
                   _showSearchAreaButton = true;
                 });
