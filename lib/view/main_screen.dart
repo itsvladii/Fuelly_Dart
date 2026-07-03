@@ -7,13 +7,18 @@ import 'cerca_activity.dart';
 import 'maps_activity.dart';
 import '../models/benzinaio.dart';
 import '../models/colonninaEV.dart';
-// Importa i tuoi modelli e le tue schermate...
+import 'package:flutter/services.dart';
 
+//SCHERMATA PRINCIPALE DELL'APP, CHE INGLOBA IL RESTO DELLE SCHERMATE (Mappa, Cerca, Salvati, Profilo) E LA BOTTOM NAVBAR
 class MainScreen extends StatefulWidget {
-  final LatLng userLocation;
-  final List<Benzinaio> listaBenzinai;
-  final List<ColonninaEV> listaColonnineEV;
+  final LatLng
+  userLocation; // posizione dell'utente passata dalla schermata di caricamento (condivisa con tutte le altre schermate)
+  final List<Benzinaio>
+  listaBenzinai; // lista dei benzinai passata dalla schermata di caricamento (condivisa con tutte le altre schermate)
+  final List<ColonninaEV>
+  listaColonnineEV; // lista delle colonnine EV passata dalla schermata di caricamento (condivisa con tutte le altre schermate)
 
+  //costruttore della classe
   const MainScreen({
     super.key,
     required this.userLocation,
@@ -26,13 +31,14 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  // Teniamo traccia della sezione attiva
-  SezioniNavbar _sezioneAttuale = SezioniNavbar.mappa;
+  //teniamo traccia della sezione attiva
+  SezioniNavbar _sezioneAttuale =
+      SezioniNavbar.mappa; //di default la sezione attiva è la mappa
 
-  // Variabile per gestire l'animazione a scomparsa della navbar quando sei sulla mappa
+  //variabile per gestire l'animazione a scomparsa della navbar quando sei sulla mappa
   bool _nascondiNavbar = false;
 
-  // Mappa l'enum della tua navbar all'indice intero richiesto da IndexedStack
+  //funzione di associazione tra la sezione attiva e l'indice dell'IndexedStack
   int get _currentIndex {
     switch (_sezioneAttuale) {
       case SezioniNavbar.mappa:
@@ -46,49 +52,68 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+  // ==========================================
+  // WIDGET PUBBLICO PRINCIPALE
+  // ==========================================
   @override
   Widget build(BuildContext context) {
+    //TODO:sulla mappa certe volte la status bar di Android diventa verde quando faccio tap nella mappa
+    //ma quando scorro la mappa la status bar torna normale. da investigare
+
+    //forzatura della status bar di Android a rimanere in light mode
+    //(con lo stile custom della mappa non si leggeva nulla)
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor:
+            Colors.transparent, //status bar trasparente (solo in Android)
+        statusBarIconBrightness:
+            Brightness.light, //icone in light mode (solo in Android)
+        statusBarBrightness:
+            Brightness.dark, //status bar in dark mode (solo in iOS)
+      ),
+    );
     return Scaffold(
-      // Usiamo uno Stack globale per sovrapporre la navbar ai contenuti (come facevi prima)
+      //usiamo uno Stack globale per sovrapporre la navbar ai contenuti
       body: Stack(
         children: [
-          // 1. I CONTENUTI (Tutti caricati, ma solo uno visibile alla volta)
+          //l'indexed stack ci permette di mantenere in memoria le schermate non attive,
+          //così da non doverle ricostruire ogni volta che si cambia tab
           IndexedStack(
             index: _currentIndex,
             children: [
-              // INDICE 0: Mappa
+              //MAPPA
               MapsActivity(
                 userLocation: widget.userLocation,
                 listaBenzinai: widget.listaBenzinai,
                 listaColonnineEV: widget.listaColonnineEV,
-                // Passiamo una callback per nascondere la navbar quando si clicca un marker
+                //passo una callback alla mappa per sapere quando l'utente ha selezionato una card (per nascondere la navbar)
                 onSelectionChanged: (bool hasSelection) {
                   setState(() => _nascondiNavbar = hasSelection);
                 },
               ),
-              // INDICE 1: Salvati
+              //SALVATI
               SalvatiActivity(userLocation: widget.userLocation),
-              // INDICE 2: Cerca
+              //CERCA
               CercaScreen(userLocation: widget.userLocation),
-              // INDICE 3: Profilo
+              //PROFILO
               ProfiloActivity(userLocation: widget.userLocation),
             ],
           ),
 
-          // 2. LA BOTTOM NAV BAR SINGOLA
+          //BOTTOM NAVBAR
           AnimatedPositioned(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeInOut,
             left: 16,
             right: 16,
-            // Nasconde la navbar se _nascondiNavbar è true (es. card mappa aperta)
+            // nasconde la navbar se _nascondiNavbar è true (es. card mappa aperta)
             bottom: _nascondiNavbar
                 ? -120
                 : (16 + MediaQuery.of(context).viewPadding.bottom),
             child: BottomNavBar(
               selected: _sezioneAttuale,
               onSectionSelected: (section) {
-                // Aggiorna semplicemente lo stato: IndexedStack farà il resto
+                //aggiorna semplicemente lo stato (sezione attiva)
                 setState(() {
                   _sezioneAttuale = section;
                   // Se cambiamo tab, assicuriamoci che la navbar sia visibile

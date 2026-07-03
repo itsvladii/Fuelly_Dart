@@ -4,8 +4,8 @@ import 'package:vector_graphics/vector_graphics.dart';
 class CardStazione extends StatelessWidget {
   final String title;
   final String subtitle;
-  final String price;
-  final String? secondaryPrice;
+  final String prezzoBenzina;
+  final String? prezzoDiesel;
   final Color color;
   final Color accentColor;
   final String? logoAsset;
@@ -14,8 +14,8 @@ class CardStazione extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.price,
-    this.secondaryPrice,
+    required this.prezzoBenzina,
+    this.prezzoDiesel,
     required this.color,
     required this.accentColor,
     this.logoAsset,
@@ -82,7 +82,7 @@ class CardStazione extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          price, //prezzo primario della card
+                          prezzoBenzina, //prezzo primario della card
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
                           style: TextStyle(
@@ -96,7 +96,7 @@ class CardStazione extends StatelessWidget {
                       Expanded(
                         child: Text(
                           //prezzo secondario della card
-                          secondaryPrice ?? '',
+                          prezzoDiesel ?? '',
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
                           style: TextStyle(

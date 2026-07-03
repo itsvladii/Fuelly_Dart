@@ -7,12 +7,8 @@ import '../models/benzinaio.dart';
 import '../models/colonninaEV_repository.dart';
 import '../models/benzinaio_repository.dart';
 import 'components/station_card.dart';
-import 'components/bottom_navbar.dart';
 import './dettagli/dettagli_benzinaio.dart';
 import './dettagli/dettagli_colonninaEV.dart';
-import './profilo_activity.dart';
-import './salvati_activity.dart';
-import 'cerca_activity.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -495,10 +491,10 @@ class _MapsActivityState extends State<MapsActivity> {
           title: station.bandiera ?? 'Stazione',
           subtitle:
               '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
-          price: station.prezzoBenzina != null
+          prezzoBenzina: station.prezzoBenzina != null
               ? 'B: ${station.prezzoBenzina!.toStringAsFixed(3)}€'
               : 'B:N/D',
-          secondaryPrice: station.prezzoDiesel != null
+          prezzoDiesel: station.prezzoDiesel != null
               ? 'D: ${station.prezzoDiesel!.toStringAsFixed(3)}€'
               : 'D:N/D',
           color: const Color(0xFF092E23),
@@ -526,7 +522,9 @@ class _MapsActivityState extends State<MapsActivity> {
         title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
         subtitle:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
-        price: station.numPunti != null ? '${station.numPunti} prese' : 'N/D',
+        prezzoBenzina: station.numPunti != null
+            ? '${station.numPunti} prese'
+            : 'N/D',
         color: const Color(0xFF0B101E),
         accentColor: const Color(0xFF00FFCC),
         logoAsset: station.logoAsset,

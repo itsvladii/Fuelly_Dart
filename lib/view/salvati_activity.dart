@@ -131,7 +131,9 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
               selected: SezioniNavbar.salvati,
               onSectionSelected: (section) async {
                 if (section == SezioniNavbar.mappa) {
-                  Navigator.of(context).popUntil((route) => route.isFirst); // Torna indietro alla MapsActivity
+                  Navigator.of(context).popUntil(
+                    (route) => route.isFirst,
+                  ); // Torna indietro alla MapsActivity
                 } else if (section == SezioniNavbar.profilo) {
                   // Usa pushReplacement se vuoi che Profilo sostituisca Salvati nella cronologia
                   await Navigator.of(context).push(
@@ -191,10 +193,10 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
             child: CardStazione(
               title: s.bandiera ?? 'Stazione',
               subtitle: subtitle,
-              price: s.prezzoBenzina != null
+              prezzoBenzina: s.prezzoBenzina != null
                   ? 'B: ${s.prezzoBenzina!.toStringAsFixed(3)}€'
                   : 'B: N.D.',
-              secondaryPrice: s.prezzoDiesel != null
+              prezzoDiesel: s.prezzoDiesel != null
                   ? 'D: ${s.prezzoDiesel!.toStringAsFixed(3)}€'
                   : 'D: N.D.',
               color: const Color(0xFF092E23),
@@ -252,7 +254,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
             child: CardStazione(
               title: s.nome ?? s.operatoreNome ?? 'Colonnina EV',
               subtitle: subtitle,
-              price: priceStr.isNotEmpty ? priceStr : 'N/D',
+              prezzoBenzina: priceStr.isNotEmpty ? priceStr : 'N/D',
               color: const Color(0xFF0B101E),
               accentColor: const Color(0xFF00FFCC),
               logoAsset: s.logoAsset,
