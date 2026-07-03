@@ -413,6 +413,8 @@ class _CercaScreenState extends State<CercaScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      // Impedisce il ridimensionamento della schermata con la tastiera
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: Column(

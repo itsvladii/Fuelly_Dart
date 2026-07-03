@@ -73,7 +73,7 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
     return Scaffold(
-      //evita il ridimensionamento della schermata
+      // Impedisce il ridimensionamento della schermata con la tastiera
       resizeToAvoidBottomInset: false,
       //usiamo uno Stack globale per sovrapporre la navbar ai contenuti
       body: Stack(

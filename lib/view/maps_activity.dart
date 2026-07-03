@@ -378,6 +378,8 @@ class _MapsActivityState extends State<MapsActivity> {
         _benzinaioSelezionato != null || _colonninaSelezionata != null;
 
     return Scaffold(
+      // Impedisce il ridimensionamento della mappa con la tastiera
+      resizeToAvoidBottomInset: false,
       body: Stack(
         //widget usato per "sovrapporre" piu widget uno sopra l'altro
         children: [
