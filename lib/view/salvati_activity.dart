@@ -120,6 +120,30 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
               ],
             ),
           ),
+
+          // SFUMATURA BIANCA IN BASSO PER STACCARE LA NAVBAR DALLA LISTA
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 120 + MediaQuery.of(context).viewPadding.bottom,
+            child: IgnorePointer(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withOpacity(0.0),
+                      Colors.white.withOpacity(0.8),
+                      Colors.white,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
           //BOTTOM NAVIGATION BAR
           AnimatedPositioned(
             duration: const Duration(milliseconds: 250),
