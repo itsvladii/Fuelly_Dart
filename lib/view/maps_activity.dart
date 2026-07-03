@@ -350,7 +350,7 @@ class _MapsActivityState extends State<MapsActivity> {
     //se il mapController è definito, sposto la camera alla posizione dell'utente
     await _mapController!.animateCamera(
       CameraUpdate.newCameraPosition(
-        CameraPosition(target: widget.userLocation, zoom: 15.0),
+        CameraPosition(target: widget.userLocation, zoom: 14.0),
       ),
     );
   }
@@ -391,12 +391,15 @@ class _MapsActivityState extends State<MapsActivity> {
             initialCameraPosition: CameraPosition(
               //posizione iniziale della "camera" della mappa
               target: _center,
-              zoom: 13.0,
+              zoom: 14.0,
             ), //posizione iniziale della "camera" della mappa
             zoomControlsEnabled:
                 false, //rimossi i pulsanti di zoom default di Maps
             rotateGesturesEnabled: false, //disabilita la rotazione della mappa
             tiltGesturesEnabled: false, //disabilita la inclinazione della mappa
+            myLocationEnabled: true,       // Mostra il pallino blu
+            myLocationButtonEnabled: false, // Nasconde il pulsante predefinito (usi il tuo)
+
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
             onCameraMove: (CameraPosition position) {

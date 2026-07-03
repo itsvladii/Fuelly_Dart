@@ -138,11 +138,15 @@ class _MyAppState extends State<MyApp> {
       throw Exception('Permesso posizione negato permanentemente.');
     }
 
-    //se tutto è ok, ottengo e restituisco la posizione dell'utente tramite Geolocator
+    // Prova prima a prendere l'ultima posizione nota (molto più veloce)
+    Position? lastKnown = await Geolocator.getLastKnownPosition();
+    if (lastKnown != null) return lastKnown;
+
+    // Se non c'è, usa getCurrentPosition ma magari con precisione meno estrema
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy
-            .high, //precisione per la posizione, in questo caso alta
+        accuracy: LocationAccuracy.medium, // Più veloce di .high
+        timeLimit: Duration(seconds: 5),   // Non aspettare all'infinito
       ),
     );
   }
