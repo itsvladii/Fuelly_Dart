@@ -7,7 +7,7 @@ import 'models/benzinaio_repository.dart';
 import 'models/colonninaEV_repository.dart';
 import 'models/benzinaio.dart';
 import 'models/colonninaEV.dart';
-import 'view/maps_activity.dart';
+import 'view/main_screen.dart';
 import 'view/auth/login_screen.dart';
 
 //funzione di ingresso dell'applicazione (main)
@@ -95,7 +95,7 @@ class _MyAppState extends State<MyApp> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => MapsActivity(
+          builder: (context) => MainScreen(
             listaBenzinai: _gasStations,
             listaColonnineEV: _evStations,
             userLocation: _userLocation,

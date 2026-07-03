@@ -12,7 +12,7 @@ import './dettagli/dettagli_benzinaio.dart';
 import './dettagli/dettagli_colonninaEV.dart';
 import './profilo_activity.dart';
 import './salvati_activity.dart';
-//import './ricerca_activity.dart';
+import 'cerca_activity.dart';
 
 //classe che gestisce il widget della mappa
 class MapsActivity extends StatefulWidget {
@@ -20,6 +20,7 @@ class MapsActivity extends StatefulWidget {
   final List<ColonninaEV>
   listaColonnineEV; //lista di tutte le colonnine di ricarica per le EV
   final LatLng userLocation; //coordinate della posizione dell'utente
+  final ValueChanged<bool>? onSelectionChanged;
 
   //costruttore della classe
   const MapsActivity({
@@ -27,6 +28,7 @@ class MapsActivity extends StatefulWidget {
     required this.listaBenzinai,
     required this.listaColonnineEV,
     required this.userLocation,
+    this.onSelectionChanged,
   });
 
   //stato della classe
@@ -47,8 +49,6 @@ class _MapsActivityState extends State<MapsActivity> {
   ColonninaEV? _colonninaSelezionata; //colonnina di ricarica EV selezionata
   bool _mostraBenzinai = true; //mostra i marker dei benzinai
   bool _mostraColonnineEV = true; //mostra i marker delle colonnine EV
-  SezioniNavbar _selectedSection = SezioniNavbar
-      .mappa; //sezione attualmente selezionata nella bottom nav bar
 
   final TextEditingController _searchController =
       TextEditingController(); //controller per la barra di ricerca
@@ -301,6 +301,7 @@ class _MapsActivityState extends State<MapsActivity> {
       _benzinaioSelezionato = station;
       _colonninaSelezionata = null;
     });
+    widget.onSelectionChanged?.call(true);
 
     // Sposta la camera per centrare il marker (leggermente spostato verso l'alto per non essere coperto dalla card)
     if (_mapController != null) {
@@ -319,6 +320,7 @@ class _MapsActivityState extends State<MapsActivity> {
       _colonninaSelezionata = station;
       _benzinaioSelezionato = null;
     });
+    widget.onSelectionChanged?.call(true);
 
     // Sposta la camera per centrare il marker (leggermente spostato verso l'alto per non essere coperto dalla card)
     if (_mapController != null) {
@@ -338,6 +340,7 @@ class _MapsActivityState extends State<MapsActivity> {
       _benzinaioSelezionato = null;
       _colonninaSelezionata = null;
     });
+    widget.onSelectionChanged?.call(false);
   }
 
   //funzione privata che viene chiamata quando la mappa viene creata
@@ -394,7 +397,8 @@ class _MapsActivityState extends State<MapsActivity> {
               target: _center,
               zoom: 13.0,
             ), //posizione iniziale della "camera" della mappa
-            zoomControlsEnabled: false, //rimossi i pulsanti di zoom default di Maps
+            zoomControlsEnabled:
+                false, //rimossi i pulsanti di zoom default di Maps
             rotateGesturesEnabled: false, //disabilita la rotazione della mappa
             tiltGesturesEnabled: false, //disabilita la inclinazione della mappa
             markers:
@@ -456,62 +460,14 @@ class _MapsActivityState extends State<MapsActivity> {
                   16,
                   16,
                   16,
-                  30 + MediaQuery.of(context).viewPadding.bottom, // Aumentato per evitare i pulsanti di navigazione
+                  30 +
+                      MediaQuery.of(context)
+                          .viewPadding
+                          .bottom, // Aumentato per evitare i pulsanti di navigazione
                 ),
                 child: _buildSelectedCard(), //widget della card
               ),
             ),
-
-          //BOTTOM NAVIGATION BAR
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            left: 16,
-            right: 16,
-            bottom: hasSelection
-                ? -120
-                : (16 + MediaQuery.of(context).viewPadding.bottom),
-            child: BottomNavBar(
-              selected: _selectedSection,
-              onSectionSelected: (section) async {
-                if (section == SezioniNavbar.mappa) return; // Già sulla mappa
-
-                // Aggiorna lo stato locale per mostrare l'elemento selezionato durante la transizione
-                setState(() => _selectedSection = section);
-
-                if (section == SezioniNavbar.profilo) {
-                  await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ProfiloActivity(userLocation: widget.userLocation),
-                    ),
-                  );
-                }
-                else if (section == SezioniNavbar.salvati) {
-                  await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        SalvatiActivity(userLocation: widget.userLocation),
-                    ),
-                  );
-                }
-
-                // Quando si torna alla MapsActivity (tramite pop), resettiamo la selezione su mappa
-                if (mounted) {
-                  setState(() => _selectedSection = SezioniNavbar.mappa);
-                }
-
-                /*if (section == SezioniNavbar.cerca) {
-                  await Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => CercaScreen()));
-                  if (mounted) {
-                    setState(() => _selectedSection = SezioniNavbar.mappa);
-                  }
-                }*/
-              },
-            ),
-          ),
         ],
       ),
     );

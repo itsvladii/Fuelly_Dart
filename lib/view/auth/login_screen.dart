@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/benzinaio.dart';
 import '../../models/colonninaEV.dart';
-import '../maps_activity.dart';
+import '../main_screen.dart';
 import 'auth_shared.dart';
 import 'register_screen.dart';
 
@@ -57,7 +57,7 @@ class _LoginActivityState extends State<LoginActivity> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           //passo alla MapsActivity
-          builder: (context) => MapsActivity(
+          builder: (context) => MainScreen(
             listaBenzinai: widget.listaBenzinai!,
             listaColonnineEV: widget.listaColonnine!,
             userLocation: widget.userLocation!,
