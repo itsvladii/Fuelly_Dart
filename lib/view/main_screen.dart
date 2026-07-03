@@ -73,6 +73,8 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
     return Scaffold(
+      //evita il ridimensionamento della schermata
+      resizeToAvoidBottomInset: false,
       //usiamo uno Stack globale per sovrapporre la navbar ai contenuti
       body: Stack(
         children: [
