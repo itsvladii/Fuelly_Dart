@@ -145,7 +145,7 @@ class _MyAppState extends State<MyApp> {
     // Se non c'è, usa getCurrentPosition ma magari con precisione meno estrema
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium, // Più veloce di .high
+        accuracy: LocationAccuracy.high, // Più veloce di .high
         timeLimit: Duration(seconds: 5),   // Non aspettare all'infinito
       ),
     );
