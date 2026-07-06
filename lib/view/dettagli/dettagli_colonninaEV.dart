@@ -12,6 +12,7 @@ import '../../models/colonninaEV_repository.dart';
 // WIDGET DETTAGLI PER COLONNINE ELETTRICHE
 // ==========================================
 
+//classe che definisce lo stato del connettore EV (testo e colore)
 class _StatoConnettoreEV {
   final String text;
   final Color color;
@@ -73,6 +74,7 @@ String _shareTextBuilderEV(ColonninaEV station) {
   return sb.toString();
 }
 
+//widget principale per la schermata di dettaglio di una colonnina EV
 class DettagliColonninaEV extends StatefulWidget {
   final ColonninaEV station; //dati della colonnina EV
   final LatLng userLocation; //localizzazione dell'utente
@@ -98,7 +100,7 @@ class _DettagliColonninaEVState extends State<DettagliColonninaEV> {
   bool _isSaved = false; //true se la colonnina è già nei salvati dell'utente
   bool _isTogglingBookmark = false; //true mentre la chiamata al DB è in corso
 
-  //funzione di inizializzazione: controlla subito se la colonnina è già salvata
+  //funzione di inizializzazione (controlla subito se la colonnina è già salvata)
   @override
   void initState() {
     super.initState();
@@ -325,7 +327,8 @@ class _ListaConnettoriEV extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          //lista di connettori (... è un operatore dove prende ogni widget generato da .map() e lo inserisce individualmente in questa lista)
+          //prendiamo la lista di connettori e, per ciascuno di essi, crea un widget tramite la funzione _buildConnectorCard
+          //(genera un Iterable<Widget> e grazie a ..., scompatta ogni elemento dell'iterable e lo aggiunge alla lista di figli della Column)
           ...colonnina.connettori.map((c) => _buildConnectorCard(c)),
         ],
       ),

@@ -9,7 +9,7 @@ import '../models/benzinaio.dart';
 import '../models/colonninaEV.dart';
 import 'package:flutter/services.dart';
 
-//SCHERMATA PRINCIPALE DELL'APP, CHE INGLOBA IL RESTO DELLE SCHERMATE (Mappa, Cerca, Salvati, Profilo) E LA BOTTOM NAVBAR
+//SCHERMATA PRINCIPALE DELL'APP, CHE INGLOBA IL RESTO DELLE "ACTIVITY" (Mappa, Cerca, Salvati, Profilo) E LA BOTTOM NAVBAR
 class MainScreen extends StatefulWidget {
   final LatLng
   userLocation; // posizione dell'utente passata dalla schermata di caricamento (condivisa con tutte le altre schermate)
@@ -26,10 +26,12 @@ class MainScreen extends StatefulWidget {
     required this.listaColonnineEV,
   });
 
+  //crea lo stato della schermata principale
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
+//stato della schermata principale
 class _MainScreenState extends State<MainScreen> {
   //teniamo traccia della sezione attiva
   SezioniNavbar _sezioneAttuale =
@@ -73,15 +75,17 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
     return Scaffold(
-      // Impedisce il ridimensionamento della schermata con la tastiera
+      //impedisce il ridimensionamento della schermata con la tastiera
       resizeToAvoidBottomInset: false,
       //usiamo uno Stack globale per sovrapporre la navbar ai contenuti
       body: Stack(
         children: [
           //l'indexed stack ci permette di mantenere in memoria le schermate non attive,
           //così da non doverle ricostruire ogni volta che si cambia tab
+          //(a differenza dello stack normale dove tutti i widget sono attivi, mentre con indexed stack solo il widget "attivo" è visibile, ma le altre sono comunque in memoria)
           IndexedStack(
-            index: _currentIndex,
+            index:
+                _currentIndex, //indice della schermata attiva (definito dalla funzione _currentIndex)
             children: [
               //MAPPA
               MapsActivity(
@@ -96,7 +100,7 @@ class _MainScreenState extends State<MainScreen> {
               //SALVATI
               SalvatiActivity(userLocation: widget.userLocation),
               //CERCA
-              CercaScreen(userLocation: widget.userLocation),
+              CercaActivity(userLocation: widget.userLocation),
               //PROFILO
               ProfiloActivity(userLocation: widget.userLocation),
             ],
@@ -108,7 +112,7 @@ class _MainScreenState extends State<MainScreen> {
             curve: Curves.easeInOut,
             left: 16,
             right: 16,
-            // nasconde la navbar se _nascondiNavbar è true (es. card mappa aperta)
+            // nasconde la navbar se _nascondiNavbar è true (es. card della mappa aperta)
             bottom: _nascondiNavbar
                 ? -120
                 : (16 + MediaQuery.of(context).viewPadding.bottom),
@@ -118,7 +122,7 @@ class _MainScreenState extends State<MainScreen> {
                 //aggiorna semplicemente lo stato (sezione attiva)
                 setState(() {
                   _sezioneAttuale = section;
-                  // Se cambiamo tab, assicuriamoci che la navbar sia visibile
+                  //se cambiamo tab, assicuriamoci che la navbar sia visibile
                   _nascondiNavbar = false;
                 });
               },

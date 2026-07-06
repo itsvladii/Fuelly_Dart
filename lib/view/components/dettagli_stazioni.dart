@@ -45,7 +45,7 @@ Future<void> apriDirezioniGoogleMaps(
 }
 
 // ==========================================
-// WIDGET CHE FUNGE DA "BASE" PER DETTAGLI_ACTIVITY
+// WIDGET CHE FUNGE DA "BASE" PER DETTAGLI_COLONNINAEV E DETTAGLI_BENZINAIO
 // ==========================================
 
 /// Widget per l'header della schermata di dettaglio.
@@ -144,22 +144,23 @@ class HeaderDettagliStazione extends StatelessWidget {
     );
   }
 
+  /// Metodo privato per costruire il widget del logo della bandiera del benzinaio/fornitore della colonnina.
   Widget _buildLogo() {
-    final asset = logoAsset;
+    final asset = logoAsset; //asset del logo (può essere null)
     if (asset == null) {
-      // Se non c'è un logo, mostra un box vuoto o un placeholder.
+      //se non c'è un logo, mostra un box vuoto o un placeholder.
       return const SizedBox.shrink();
     }
 
     if (asset.toLowerCase().endsWith('.svg')) {
-      // È un SVG, usa VectorGraphic.
-      // Sostituisce .svg con .vec per usare l'asset compilato.
+      //se è un SVG, usa VectorGraphic.
+      //sostituisce .svg con .vec per usare l'asset compilato tramite AssetBytesLoader (che è più performante di SvgPicture.asset)
       return VectorGraphic(
         loader: AssetBytesLoader(asset.replaceAll('.svg', '.vec')),
-        fit: BoxFit.contain,
+        fit: BoxFit.contain, //mantiene le proporzioni del logo
       );
     } else {
-      // È un PNG o altro formato immagine
+      // se non è un SVG, usa Image.asset.
       return Image.asset(asset, fit: BoxFit.contain);
     }
   }
@@ -167,7 +168,7 @@ class HeaderDettagliStazione extends StatelessWidget {
 
 /// Widget per il pulsante "Ottieni indicazioni" in basso.
 class BottoneOttieniIndicazioni extends StatelessWidget {
-  final VoidCallback onPressed;
+  final VoidCallback onPressed; //callback per l'azione del pulsante
   final Color backgroundColor; //colore del pulsante
   final Color foregroundColor; //colore del testo
 
@@ -182,8 +183,8 @@ class BottoneOttieniIndicazioni extends StatelessWidget {
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
+    //pulsante
     return ElevatedButton(
-      //pulsante
       onPressed: onPressed, //azione da eseguire al click
       style: ElevatedButton.styleFrom(
         //stile del pulsante

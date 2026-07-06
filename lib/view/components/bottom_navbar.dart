@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 //enum che rappresenta le 4 sezioni disponibili nella bottom navigation bar
 enum SezioniNavbar { mappa, salvati, cerca, profilo }
 
-//widget che rappresenta la bottom navigation bar
+//widget che rappresenta la bottom navigation bar (statelesswidget quindi non mantiene alcun stato interno)
 class BottomNavBar extends StatelessWidget {
   final SezioniNavbar
   selected; //sezione attualmente selezionata (evidenziata in giallo-verde)
@@ -37,18 +37,22 @@ class BottomNavBar extends StatelessWidget {
         children: [
           Expanded(
             //widget che occupa tutto lo spazio rimanente lungo l'asse orrizontale
+            //MAPPA
             child: _NavItem(
               //widget privato che rappresenta un singolo elemento della barra
               icon: Icons.location_on, //icona
               label: 'Mappa', //etichetta
               isSelected:
                   selected == SezioniNavbar.mappa, //true se è selezionata
-              onTap: () => onSectionSelected(
-                SezioniNavbar.mappa,
-              ), //azione da eseguire al tap
+              //al tap, viene richiamata la callback onSectionSelected con l'argomento SezioniNavbar.mappa
+              //(questo cambierà lo stato della sezione selezionata nel widget genitore)
+              onTap: () {
+                onSectionSelected(SezioniNavbar.mappa);
+              },
             ),
           ),
           Expanded(
+            //SALVATI
             child: _NavItem(
               icon: Icons.bookmark_border,
               label: 'Salvati',
@@ -57,6 +61,7 @@ class BottomNavBar extends StatelessWidget {
             ),
           ),
           Expanded(
+            //CERCA
             child: _NavItem(
               icon: Icons.search,
               label: 'Cerca',
@@ -65,6 +70,7 @@ class BottomNavBar extends StatelessWidget {
             ),
           ),
           Expanded(
+            //PROFILO
             child: _NavItem(
               icon: Icons.account_circle_outlined,
               label: 'Profilo',
@@ -83,7 +89,7 @@ class _NavItem extends StatelessWidget {
   final IconData icon; //icona dell'elemento
   final String label; //etichetta dell'elemento
   final bool isSelected; //true se questo è l'elemento attivo
-  final VoidCallback onTap; //azione da eseguire al tap
+  final VoidCallback onTap; //callback richiamata al tap dell'elemento
 
   //costruttore della classe
   const _NavItem({
@@ -99,8 +105,7 @@ class _NavItem extends StatelessWidget {
     return GestureDetector(
       //widget che gestisce il tap
       onTap: onTap,
-      behavior: HitTestBehavior
-          .opaque, //fa si che tutta l'area del widget sia "cliccabile", non solo l'icona/testo
+      //fa si che tutta l'area del widget sia "cliccabile", non solo l'icona/testo
       child: AnimatedContainer(
         //container animato per selezione
         duration: const Duration(

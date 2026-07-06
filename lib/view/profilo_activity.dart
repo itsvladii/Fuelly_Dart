@@ -6,8 +6,6 @@ import '../../main.dart' show MyApp;
 import 'auth/auth_shared.dart';
 import 'auth/login_screen.dart';
 import 'auth/register_screen.dart';
-import 'components/bottom_navbar.dart';
-import 'salvati_activity.dart';
 
 //schermata profilo
 class ProfiloActivity extends StatefulWidget {
@@ -29,7 +27,6 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
       if (!mounted) return;
       //torno alla splash (MyApp), che ricarica posizione + stazioni e,
       //non trovando più una sessione attiva, porta al login.
-      //(TODO:non proprio elegante, in quanto deve ricaricare tutto, ma funziona. da vedere se ci sono alternative)
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const MyApp()),
         (route) => false,
@@ -78,34 +75,6 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
               child: user != null
                   ? _buildCard(nome, user.email ?? '')
                   : _buildLoggedOutView(),
-            ),
-          ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            left: 16,
-            right: 16,
-            bottom: 16 + MediaQuery.of(context).viewPadding.bottom,
-            child: BottomNavBar(
-              selected: SezioniNavbar.profilo,
-              onSectionSelected: (section) {
-                if (section == SezioniNavbar.mappa) {
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                } else if (section == SezioniNavbar.salvati) {
-                  if (widget.userLocation != null) {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            SalvatiActivity(userLocation: widget.userLocation!),
-                      ),
-                    );
-                  } else {
-                    // Se non ho la posizione, torno alla mappa che la gestirà
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  }
-                }
-                // TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
-              },
             ),
           ),
         ],

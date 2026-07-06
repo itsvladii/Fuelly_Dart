@@ -30,7 +30,6 @@ const List<String> _carburantiFiltrabili = [
   'Diesel',
   'GPL',
   'Metano',
-  'GNL',
 ];
 
 //oggetto che rappresenta il risultato scelto dall'utente nel pannello "Filtri Avanzati"
@@ -51,82 +50,98 @@ class _FiltriAvanzatiResult {
 class _CardData {
   final String title;
   final String subtitle;
-  final String prezzoBenzina; //prezzo benzina
-  final String? prezzoDiesel; //prezzo diese
+  final String prezzoPrimario; //prezzo benzina/numero di prese
+  final String?
+  prezzoSecondario; //prezzo diesel (opzionale, solo per i benzinai)
   final double distanzaKm; //per il filtro "Vicino a me"
-  final Color color;
-  final Color accentColor;
+  final Color colorePrimario;
+  final Color coloreSecondario;
   final String? logoAsset;
   final double?
   prezzoOrdinamento; // Usato per il filtro "Benzina economica" e "Diesel economico"
-  final VoidCallback onTap;
+  final VoidCallback
+  onTap; //callback quando l'utente clicca sulla card (apre la schermata di dettaglio)
 
+  //costruttore
   const _CardData({
     required this.title,
     required this.subtitle,
-    required this.prezzoBenzina,
-    this.prezzoDiesel,
+    required this.prezzoPrimario,
+    this.prezzoSecondario,
     required this.distanzaKm,
-    required this.color,
-    required this.accentColor,
+    required this.colorePrimario,
+    required this.coloreSecondario,
     this.logoAsset,
     this.prezzoOrdinamento,
     required this.onTap,
   });
 }
 
-class CercaScreen extends StatefulWidget {
-  final LatLng userLocation;
+//widget principale per la schermata di ricerca (CercaActivity)
+class CercaActivity extends StatefulWidget {
+  final LatLng userLocation; //posizione dell'utente
 
-  const CercaScreen({super.key, required this.userLocation});
+  //costruttore
+  const CercaActivity({super.key, required this.userLocation});
 
+  //crea lo stato della schermata di ricerca
   @override
-  State<CercaScreen> createState() => _CercaScreenState();
+  State<CercaActivity> createState() => _CercaActivityState();
 }
 
-class _CercaScreenState extends State<CercaScreen> {
+//stato della schermata di ricerca
+class _CercaActivityState extends State<CercaActivity> {
   final BenzinaioRepository _gasRepo = BenzinaioRepository();
   final ColonninaEVRepository _evRepo = ColonninaEVRepository();
   final TextEditingController _searchController = TextEditingController();
 
-  // Timer per il debounce della ricerca
+  //timer per il debounce della ricerca (evita di ricalcolare i filtri ad ogni lettera digitata)
   Timer? _debounce;
 
-  bool _isLoading = true;
-  List<Benzinaio> _benzinai = [];
-  List<ColonninaEV> _colonnine = [];
-  Set<int> _idBenzinaiSalvati = {};
-  Set<int> _idColonnineSalvate = {};
+  bool _isLoading = true; //true se i dati sono in fase di caricamento
+  List<Benzinaio> _benzinai = []; //lista dei benzinai caricata dal DB
+  List<ColonninaEV> _colonnine = []; //lista delle colonnine EV caricata dal DB
+  Set<int> _idBenzinaiSalvati =
+      {}; //lista degli ID dei benzinai salvati dall'utente (per il filtro "Top salvati")
+  Set<int> _idColonnineSalvate =
+      {}; //lista degli ID delle colonnine EV salvate dall'utente (per il filtro "Top salvati")
 
-  // LISTA CACHATA DEI RISULTATI: Evita di ricalcolare tutto ad ogni frame
+  // LISTA CACHATA DEI RISULTATI (evita di ricalcolare tutto ad ogni frame)
   List<_CardData> _filteredCards = [];
 
-  _FiltroRapido _filtroRapido = _FiltroRapido.tutti;
-  _TipoStazioneFiltro _tipoStazione = _TipoStazioneFiltro.benzinai;
-  Set<String> _carburantiSelezionati = {};
-  bool _soloOperative = false;
+  _FiltroRapido _filtroRapido =
+      _FiltroRapido.tutti; //filtro rapido attivo (di default "Tutti")
+  _TipoStazioneFiltro _tipoStazione = _TipoStazioneFiltro
+      .benzinai; //tipo di stazione selezionata nei filtri avanzati (di default "Benzinai")
+  Set<String> _carburantiSelezionati =
+      {}; //carburanti selezionati nei filtri avanzati (di default vuota)
+  bool _soloOperative =
+      false; //true se l'utente ha selezionato "Mostra solo colonnine operative" nei filtri avanzati (di default false)
 
+  // Helper per capire se i filtri avanzati sono attivi (per mostrare il pallino giallo sulla barra di ricerca)
   bool get _filtriAvanzatiAttivi =>
       _tipoStazione != _TipoStazioneFiltro.benzinai ||
       _carburantiSelezionati.isNotEmpty ||
       _soloOperative;
 
+  //funzione di inizializzazione (carica i dati dal DB e imposta i listener)
   @override
   void initState() {
     super.initState();
-    _caricaDati();
-    // Aggiunto il listener con Debounce
+    _caricaDati(); //carica i dati dal DB
+    //aggiunto il listener con Debounce
     _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
     _debounce?.cancel(); // Pulisce il timer
-    _searchController.dispose();
+    _searchController.dispose(); // Pulisce il controller
     super.dispose();
   }
 
-  // Esegue la ricerca solo quando l'utente smette di digitare per 300ms
+  //funzione che esegue la ricerca solo quando l'utente smette di digitare per 300ms
+  //(questo per evitare di ricalcolare i filtri ad ogni lettera digitata, che sarebbe troppo pesante)
   void _onSearchChanged() {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
@@ -138,12 +153,14 @@ class _CercaScreenState extends State<CercaScreen> {
   void _impostaFiltroRapido(_FiltroRapido filtro) {
     if (_filtroRapido == filtro) return;
     setState(() => _filtroRapido = filtro);
-    _applicaFiltri();
+    _applicaFiltri(); //funzione che applica i filtri e aggiorna la lista dei risultati
   }
 
+  //funzione che carica i dati dal DB (benzinai e colonnine EV) e li salva nello stato
   Future<void> _caricaDati() async {
     setState(() => _isLoading = true);
     try {
+      //eseguo le chiamate in parallelo per migliorare le prestazioni
       final results = await Future.wait([
         _gasRepo.fetchBenzinaiVicini(
           lat: widget.userLocation.latitude,
@@ -155,10 +172,15 @@ class _CercaScreenState extends State<CercaScreen> {
         ),
       ]);
 
-      final user = Supabase.instance.client.auth.currentUser;
+      final user = Supabase
+          .instance
+          .client
+          .auth
+          .currentUser; // Recupera l'utente attualmente loggato
       List<Benzinaio> salvatiGas = [];
       List<ColonninaEV> salvateEv = [];
       if (user != null) {
+        // Se l'utente è loggato, recupera i benzinai e le colonnine salvate
         final salvatiResults = await Future.wait([
           _gasRepo.fetchBenzinaiSalvati(user.id),
           _evRepo.fetchColonnineSalvate(user.id),
@@ -169,12 +191,13 @@ class _CercaScreenState extends State<CercaScreen> {
 
       if (!mounted) return;
 
+      // Aggiorna lo stato con i dati caricati
       _benzinai = results[0] as List<Benzinaio>;
       _colonnine = results[1] as List<ColonninaEV>;
       _idBenzinaiSalvati = salvatiGas.map((e) => e.idImpianto).toSet();
       _idColonnineSalvate = salvateEv.map((e) => e.ocmId).toSet();
 
-      // Calcola le card iniziali e ferma il caricamento
+      //calcola le card iniziali e ferma il caricamento
       _applicaFiltri();
     } catch (e) {
       if (!mounted) return;
@@ -208,14 +231,22 @@ class _CercaScreenState extends State<CercaScreen> {
     }
   }
 
-  // Estrae la logica pesante dal build() in un metodo dedicato
+  //funzione di applicazione dei filtri (ricerca testuale, filtri rapidi e filtri avanzati) e aggiornamento della lista dei risultati
   void _applicaFiltri() {
-    final query = _searchController.text.trim().toLowerCase();
-    final isGas = _tipoStazione == _TipoStazioneFiltro.benzinai;
-    final List<_CardData> cards = [];
+    final query = _searchController.text
+        .trim()
+        .toLowerCase(); //ricerca testuale (città, provincia, brand, indirizzo)
+    final isGas =
+        _tipoStazione ==
+        _TipoStazioneFiltro
+            .benzinai; //true se l'utente ha selezionato "Benzinai" nei filtri avanzati, false se ha selezionato "EV"
+    final List<_CardData> cards = []; //lista temporanea dei risultati filtrati
 
+    // FILTRO BENZINAI
     if (isGas) {
+      //ciclo per ogni benzinaio
       for (final s in _benzinai) {
+        //FILTRO TESTUALE
         final matchTesto =
             query.isEmpty ||
             (s.comune?.toLowerCase().contains(query) ?? false) ||
@@ -225,11 +256,13 @@ class _CercaScreenState extends State<CercaScreen> {
 
         if (!matchTesto) continue;
 
+        // FILTRO RAPIDO "TOP SALVATI"
         if (_filtroRapido == _FiltroRapido.topSalvati &&
             !_idBenzinaiSalvati.contains(s.idImpianto)) {
           continue;
         }
 
+        // FILTRO AVANZATO CARBURANTI
         if (_carburantiSelezionati.isNotEmpty) {
           final haCarburante = _carburantiSelezionati.any((c) {
             switch (c) {
@@ -248,6 +281,9 @@ class _CercaScreenState extends State<CercaScreen> {
           if (!haCarburante) continue;
         }
 
+        // FILTRO RAPIDO "VICINO A ME"
+
+        //calcola la distanza tra l'utente e il benzinaio in metri
         final distanzaMetri = Geolocator.distanceBetween(
           widget.userLocation.latitude,
           widget.userLocation.longitude,
@@ -255,33 +291,38 @@ class _CercaScreenState extends State<CercaScreen> {
           s.longitudine,
         );
 
+        //se il filtro rapido è "Vicino a me" e la distanza è maggiore di 5km, salta questo benzinaio
         if (_filtroRapido == _FiltroRapido.vicinoAMe && distanzaMetri > 5000) {
           continue;
         }
 
+        //comune+provincia
+        //(creo una lista provvisoria con comune e provincia, poi la concateno)
         final comuneLine = [
           s.comune,
           if (s.provincia != null) '(${s.provincia})',
         ].where((e) => e != null && e.isNotEmpty).join(' ');
 
+        //comune+provincia+indirizzo
         final subtitle = [
           comuneLine,
           s.indirizzo,
         ].where((e) => e != null && e.isNotEmpty).join('\n');
 
+        //alla lista di Widget _CardData aggiungo una nuova card con il benzinaio che ha passatto tutti i filtri
         cards.add(
           _CardData(
             title: s.bandiera ?? 'Stazione',
             subtitle: subtitle,
-            prezzoBenzina: s.prezzoBenzina != null
+            prezzoPrimario: s.prezzoBenzina != null
                 ? 'B: ${s.prezzoBenzina!.toStringAsFixed(3)}€'
                 : 'B: N.D.',
-            prezzoDiesel: s.prezzoDiesel != null
+            prezzoSecondario: s.prezzoDiesel != null
                 ? 'D: ${s.prezzoDiesel!.toStringAsFixed(3)}€'
                 : 'D: N.D.',
             distanzaKm: distanzaMetri / 1000,
-            color: const Color(0xFF092E23),
-            accentColor: const Color(0xFFE0FF1A),
+            colorePrimario: const Color(0xFF092E23),
+            coloreSecondario: const Color(0xFFE0FF1A),
             logoAsset: s.logoAsset,
             prezzoOrdinamento: s.prezzoBenzina,
             onTap: () => Navigator.of(context).push(
@@ -296,7 +337,10 @@ class _CercaScreenState extends State<CercaScreen> {
         );
       }
     } else {
+      //se non è un benzinaio, è una colonnina EV
+      //ciclo per ogni colonnina EV
       for (final s in _colonnine) {
+        //FILTRO TESTUALE
         final matchTesto =
             query.isEmpty ||
             (s.comune?.toLowerCase().contains(query) ?? false) ||
@@ -307,11 +351,13 @@ class _CercaScreenState extends State<CercaScreen> {
 
         if (!matchTesto) continue;
 
+        // FILTRO RAPIDO "TOP SALVATI"
         if (_filtroRapido == _FiltroRapido.topSalvati &&
             !_idColonnineSalvate.contains(s.ocmId)) {
           continue;
         }
 
+        // FILTRO AVANZATO SOLO OPERATIVI
         if (_soloOperative) {
           final stato = s.stato?.toLowerCase() ?? '';
           final nonOperativa =
@@ -322,6 +368,7 @@ class _CercaScreenState extends State<CercaScreen> {
           if (nonOperativa) continue;
         }
 
+        // FILTRO RAPIDO "VICINO A ME"
         final distanzaMetri = Geolocator.distanceBetween(
           widget.userLocation.latitude,
           widget.userLocation.longitude,
@@ -333,12 +380,15 @@ class _CercaScreenState extends State<CercaScreen> {
           continue;
         }
 
+        //comune+provincia
+
         final subtitle = [
           s.indirizzo,
           '${s.comune ?? ''}, ${s.provincia ?? ''}',
           'Stazione di ricarica elettrica',
         ].where((e) => e != null && e.isNotEmpty).join('\n');
 
+        //potenza e numero di prese
         final kwStr = s.maxPotenzaKw != null
             ? '${s.maxPotenzaKw!.toStringAsFixed(1)} kW'
             : '';
@@ -348,14 +398,15 @@ class _CercaScreenState extends State<CercaScreen> {
           preseStr,
         ].where((e) => e.isNotEmpty).join('   ');
 
+        //alla lista di Widget _CardData aggiungo una nuova card con la colonnina che ha passatto tutti i filtri
         cards.add(
           _CardData(
             title: s.nome ?? s.operatoreNome ?? 'Colonnina EV',
             subtitle: subtitle,
-            prezzoBenzina: priceStr.isNotEmpty ? priceStr : 'N/D',
+            prezzoPrimario: priceStr.isNotEmpty ? priceStr : 'N/D',
             distanzaKm: distanzaMetri / 1000,
-            color: const Color(0xFF0B101E),
-            accentColor: const Color(0xFF00FFCC),
+            colorePrimario: const Color(0xFF0B101E),
+            coloreSecondario: const Color(0xFF00FFCC),
             logoAsset: s.logoAsset,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -370,19 +421,24 @@ class _CercaScreenState extends State<CercaScreen> {
       }
     }
 
+    //FILTRO RAPIDO "BENZINA ECONOMICA" O "DIESEL ECONOMICO"
     if (_filtroRapido == _FiltroRapido.benzinaEconomica && isGas) {
+      //ordino le cards in base al prezzo di benzina
       cards.sort((a, b) {
+        //2 prezzi da confrontare
         final pa = a.prezzoOrdinamento;
         final pb = b.prezzoOrdinamento;
+        //mi asssicuro che non siano null (in quel caso faccio un "sorting manuale")
         if (pa == null && pb == null) return 0;
         if (pa == null) return 1;
         if (pb == null) return -1;
+        //confronto e ordino i prezzi se sono entrambi definiti
         return pa.compareTo(pb);
       });
     } else if (_filtroRapido == _FiltroRapido.dieselEconomico && isGas) {
       cards.sort((a, b) {
-        final pa = a.prezzoDiesel;
-        final pb = b.prezzoDiesel;
+        final pa = a.prezzoSecondario;
+        final pb = b.prezzoSecondario;
         if (pa == null && pb == null) return 0;
         if (pa == null) return 1;
         if (pb == null) return -1;
@@ -401,6 +457,7 @@ class _CercaScreenState extends State<CercaScreen> {
     }
   }
 
+  //funzione di costruzione dell'interfaccia utente della schermata di ricerca
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(
@@ -493,12 +550,12 @@ class _CercaScreenState extends State<CercaScreen> {
                                   child: GestureDetector(
                                     onTap: c.onTap,
                                     child: CardStazione(
-                                      title: c.title,
-                                      subtitle: c.subtitle,
-                                      prezzoBenzina: c.prezzoBenzina,
-                                      prezzoDiesel: c.prezzoDiesel,
-                                      color: c.color,
-                                      accentColor: c.accentColor,
+                                      titolo: c.title,
+                                      indirizzo: c.subtitle,
+                                      prezzoPrimario: c.prezzoPrimario,
+                                      prezzoSecondario: c.prezzoSecondario,
+                                      colorePrimario: c.colorePrimario,
+                                      coloreSecondario: c.coloreSecondario,
                                       logoAsset: c.logoAsset,
                                     ),
                                   ),
@@ -513,6 +570,7 @@ class _CercaScreenState extends State<CercaScreen> {
     );
   }
 
+  //funzione di costruzione della "lista vuota"
   Widget _buildListaVuota() {
     final messaggio =
         _filtroRapido == _FiltroRapido.topSalvati &&
@@ -702,11 +760,15 @@ class _FiltriAvanzatiSheet extends StatefulWidget {
   State<_FiltriAvanzatiSheet> createState() => _FiltriAvanzatiSheetState();
 }
 
+//stato del pannello "Filtri Avanzati"
 class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
-  late _TipoStazioneFiltro _tipo;
-  late Set<String> _carburanti;
-  late bool _soloOperative;
+  late _TipoStazioneFiltro
+  _tipo; //tipo di stazione selezionato nei filtri avanzati
+  late Set<String> _carburanti; //carburanti selezionati nei filtri avanzati
+  late bool
+  _soloOperative; //booleano per le colonnine con connettori solo operativi
 
+  //inizializzazione dello stato
   @override
   void initState() {
     super.initState();
@@ -715,6 +777,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
     _soloOperative = widget.soloOperativeIniziale;
   }
 
+  //funzione di reset dello stato
   void _reset() {
     setState(() {
       _tipo = _TipoStazioneFiltro.benzinai;
@@ -753,6 +816,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              //TITOLO E PULSANTE RESET
               const Text(
                 'Filtri Avanzati',
                 style: TextStyle(
@@ -776,6 +840,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
             ],
           ),
           const Divider(height: 32),
+          //PULSANTE TIPO DI STAZIONE
           const Text(
             'TIPO DI STAZIONE',
             style: TextStyle(
@@ -867,6 +932,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
             }).toList(),
           ),
           const SizedBox(height: 24),
+          //PULSANTE SOLO OPERATIVI
           const Text(
             'OPZIONI',
             style: TextStyle(
@@ -945,6 +1011,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
                       soloOperative: _soloOperative,
                     ),
                   ),
+                  //PULSANTE APPLICA FILTRI
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE0FF1A),
                     padding: const EdgeInsets.symmetric(vertical: 16),

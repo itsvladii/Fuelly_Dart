@@ -6,17 +6,15 @@ import '../models/benzinaio.dart';
 import '../models/benzinaio_repository.dart';
 import '../models/colonninaEV.dart';
 import '../models/colonninaEV_repository.dart';
-import 'components/bottom_navbar.dart';
 import 'components/station_card.dart';
 import 'dettagli/dettagli_benzinaio.dart';
 import 'dettagli/dettagli_colonninaEV.dart';
-import 'profilo_activity.dart';
 
 //enum che rappresenta il tipo di stazioni mostrate nella schermata Salvati
 enum _SezioniSalvati { benzinai, ev }
 
-//schermata "Salvati": mostra i benzinai/colonnine salvati dall'utente,
-//con un toggle per passare dall'uno all'altro (equivalente di SalvatiFragment.kt)
+//schermata "Salvati" (mostra i benzinai/colonnine salvati dall'utente,
+//con un toggle per passare dall'uno all'altro)
 class SalvatiActivity extends StatefulWidget {
   final LatLng userLocation; //necessaria per aprire le schermate di dettaglio
 
@@ -145,32 +143,6 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
           ),
 
           //BOTTOM NAVIGATION BAR
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            left: 16,
-            right: 16,
-            bottom: 16 + MediaQuery.of(context).viewPadding.bottom,
-            child: BottomNavBar(
-              selected: SezioniNavbar.salvati,
-              onSectionSelected: (section) async {
-                if (section == SezioniNavbar.mappa) {
-                  Navigator.of(context).popUntil(
-                    (route) => route.isFirst,
-                  ); // Torna indietro alla MapsActivity
-                } else if (section == SezioniNavbar.profilo) {
-                  // Usa pushReplacement se vuoi che Profilo sostituisca Salvati nella cronologia
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProfiloActivity(userLocation: widget.userLocation),
-                    ),
-                  );
-                }
-                // TODO: qui andrà gestita la navigazione verso Cerca quando sarà pronta
-              },
-            ),
-          ),
         ],
       ),
     );
@@ -192,12 +164,15 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
       itemBuilder: (context, index) {
         final s = _benzinaiSalvati[index];
 
-        //prima riga: COMUNE (PROV), seconda riga: indirizzo CAP
-        //es. "CASTELBELLINO (AN)\nVIA CLEMENTINA 21 60030"
+        //prima riga: comune+provincia, seconda riga: indirizzo
+        //creo una lista provvisoria con comune e provincia, poi la concateno
+        //solo se non ho elementi vuoti
         final comuneLine = [
           s.comune,
           if (s.provincia != null) '(${s.provincia})',
         ].where((e) => e != null && e.isNotEmpty).join(' ');
+
+        //comune+provincia+indirizzo
         final subtitle = [
           comuneLine,
           s.indirizzo,
@@ -214,17 +189,18 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
                 ),
               ),
             ),
+            //creo la cardStazione
             child: CardStazione(
-              title: s.bandiera ?? 'Stazione',
-              subtitle: subtitle,
-              prezzoBenzina: s.prezzoBenzina != null
+              titolo: s.bandiera ?? 'Stazione',
+              indirizzo: subtitle,
+              prezzoPrimario: s.prezzoBenzina != null
                   ? 'B: ${s.prezzoBenzina!.toStringAsFixed(3)}€'
                   : 'B: N.D.',
-              prezzoDiesel: s.prezzoDiesel != null
+              prezzoSecondario: s.prezzoDiesel != null
                   ? 'D: ${s.prezzoDiesel!.toStringAsFixed(3)}€'
                   : 'D: N.D.',
-              color: const Color(0xFF092E23),
-              accentColor: const Color(0xFFE0FF1A),
+              colorePrimario: const Color(0xFF092E23),
+              coloreSecondario: const Color(0xFFE0FF1A),
               logoAsset: s.logoAsset,
             ),
           ),
@@ -257,8 +233,12 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
 
         //potenza massima tra i connettori + numero di prese
         final kw = s.maxPotenzaKw;
-        final kwStr = kw != null ? '${kw.toStringAsFixed(1)} kW' : '';
-        final preseStr = s.numPunti != null ? '${s.numPunti} prese' : '';
+        final kwStr = kw != null
+            ? '${kw.toStringAsFixed(1)} kW'
+            : ''; //mostro i kW solo se la potenza non è nulla
+        final preseStr = s.numPunti != null
+            ? '${s.numPunti} prese'
+            : ''; //mostro il numero di prese solo se è diverso da null
         final priceStr = [
           kwStr,
           preseStr,
@@ -275,12 +255,13 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
                 ),
               ),
             ),
+            //creo la cardStazione
             child: CardStazione(
-              title: s.nome ?? s.operatoreNome ?? 'Colonnina EV',
-              subtitle: subtitle,
-              prezzoBenzina: priceStr.isNotEmpty ? priceStr : 'N/D',
-              color: const Color(0xFF0B101E),
-              accentColor: const Color(0xFF00FFCC),
+              titolo: s.nome ?? s.operatoreNome ?? 'Colonnina EV',
+              indirizzo: subtitle,
+              prezzoPrimario: priceStr.isNotEmpty ? priceStr : 'N/D',
+              colorePrimario: const Color(0xFF0B101E),
+              coloreSecondario: const Color(0xFF00FFCC),
               logoAsset: s.logoAsset,
             ),
           ),

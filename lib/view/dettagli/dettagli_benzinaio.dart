@@ -85,68 +85,85 @@ class DettagliBenzinaio extends StatefulWidget {
 }
 
 class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
-  final BenzinaioRepository _repo = BenzinaioRepository();
+  final BenzinaioRepository _repo =
+      BenzinaioRepository(); //repository dei benzinai
 
   bool _isSaved = false; //true se il benzinaio è già nei salvati dell'utente
   bool _isTogglingBookmark = false; //true mentre la chiamata al DB è in corso
 
-  //funzione di inizializzazione: controlla subito se il benzinaio è già salvato
+  //funzione di inizializzazione, verifico subito se il benzinaio è già salvato tramite _verificaSalvato()
   @override
   void initState() {
     super.initState();
     _verificaSalvato();
   }
 
-  //controlla se il benzinaio è già salvato dall'utente corrente
+  //metodo asincrono privato che controlla se il benzinaio è già salvato dall'utente corrente
   Future<void> _verificaSalvato() async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    final user = Supabase.instance.client.auth.currentUser; //l'utente corrente
+    if (user == null) return; //se l'utente non è loggato, esco subito
     try {
+      //tramite il repository dei benzinai, verifico se il benzinaio è già salvato dall'utente corrente tramite
+      //il metodo verificaSalvatoBenzinaio, che ritorna un booleano (await serve per attendere il risultato della chiamata asincrona)
       final saved = await _repo.verificaSalvatoBenzinaio(
         user.id,
         widget.station.idImpianto,
       );
+      //se il widget è ancora montato (quindi ancora "attivo"), aggiorno lo stato del widget con il risultato della verifica
       if (mounted) setState(() => _isSaved = saved);
-    } catch (_) {}
+    }
+    //se c'è un errore nella chiamata al DB, mostro un messaggio di errore tramite uno SnackBar
+    catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Errore nel caricamento dei dati.')),
+        );
+      }
+    }
   }
 
-  //aggiunge o rimuove il benzinaio dai salvati
+  //metodo privato asincrono che aggiunge o rimuove il benzinaio dai salvati
   Future<void> _salvaBenzinaio() async {
     final user = Supabase.instance.client.auth.currentUser; //l'utente corrente
-    //se l'utente non è loggato, mostro un messaggio di errore (fallback per sicurezza, in teoria l'utente deve essere loggato per arrivare a questa schermata)
+    //se l'utente non è loggato, mostro un messaggio di errore
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Devi effettuare il login per salvare.')),
       );
       return;
-    }
-    setState(() => _isTogglingBookmark = true);
-    try {
-      //mentre la chiamata al DB è in corso tramite il repository dei benzinai, mostro un indicatore di caricamento
-      final nowSaved = await _repo.toggleSalvatoBenzinaio(
-        user.id,
-        widget.station.idImpianto,
-      );
-      //se la chiamata al DB è andata a buon fine, aggiorno lo stato del widget e mostro un messaggio di conferma
-      if (!mounted) return;
-      setState(() => _isSaved = nowSaved);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
-          ),
-          duration: const Duration(seconds: 1),
-        ),
-      );
-    } catch (_) {
-      //se la chiamata al DB ha avuto un errore, mostro un messaggio di errore
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+    } else {
+      //se l'utente è loggato, mostro un indicatore di caricamento e chiamo il metodo toggleSalvatoBenzinaio del repository dei benzinai
+      setState(() => _isTogglingBookmark = true);
+      try {
+        //effettuo la chiamata al DB per aggiungere o rimuovere il benzinaio dai salvati dell'utente corrente
+        //tramite il repo con il suo metodo toggleSalvatoBenzinaio (riporta un booleano che indica il nuovo stato di salvataggio del benzinaio)
+        final nowSaved = await _repo.toggleSalvatoBenzinaio(
+          user.id,
+          widget.station.idImpianto,
+        );
+        //se il widget è ancora montato (quindi ancora "attivo"), aggiorno lo stato del widget con il risultato della chiamata al DB
+        if (mounted) {
+          setState(() => _isSaved = nowSaved);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                //in base al risultato della chiamata al DB, mostro un messaggio di successo o di errore
+                nowSaved ? 'Aggiunto ai salvati.' : 'Rimosso dai salvati.',
+              ),
+              duration: const Duration(seconds: 1),
+            ),
+          );
+        }
+      } catch (_) {
+        //se la chiamata al DB ha avuto un errore, mostro un messaggio di errore
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Errore. Riprova.')));
+        }
+      } finally {
+        if (mounted) setState(() => _isTogglingBookmark = false);
       }
-    } finally {
-      if (mounted) setState(() => _isTogglingBookmark = false);
     }
   }
 
@@ -163,24 +180,28 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
 
     //tutto il widget è contenuto in un DefaultTabController per gestire le tab
     return DefaultTabController(
-      length: 2,
+      length: 2, //numero di tab
       child: Scaffold(
         backgroundColor: Colors.white, //colore dello sfondo
         //APP BAR (pulsante indietro, salvataggio, condivisione ect.)
         appBar: AppBar(
           backgroundColor: DettagliBenzinaio.headerColor,
           elevation: 0,
+          //pulsante indietro
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
+            //pulsante condivisione
             IconButton(
               icon: const Icon(Icons.share, color: Colors.white),
               onPressed: () => SharePlus.instance.share(
                 ShareParams(text: _shareTextBuilderGas(widget.station)),
               ),
             ),
+            //pulsante salvataggio (in base allo stato di _isSaved, mostro l'icona del bookmark pieno o vuoto)
+            //se _isTogglingBookmark è true, mostro un indicatore di caricamento
             _isTogglingBookmark
                 ? const Padding(
                     padding: EdgeInsets.all(12),
@@ -204,12 +225,12 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
                   ),
           ],
         ),
-        //CORPO PRINCIPALE (lista di carburanti, recensioni ect.)
+        //CORPO DEL WIDGET
         body: Column(
           children: [
             // --- HEADER ---
+            //header della schermata (generato dal widget HeaderDettagliStazione su dettagli_stazioni.dart)
             HeaderDettagliStazione(
-              //header della schermata
               title: widget.station.bandiera ?? 'Stazione Sconosciuta',
               address: widget.station.indirizzo ?? '',
               city: widget.station.comune ?? '',
@@ -223,10 +244,12 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
             Container(
               color: DettagliBenzinaio.headerColor,
               child: TabBar(
-                indicatorColor: DettagliBenzinaio.accentColor,
+                indicatorColor: DettagliBenzinaio
+                    .accentColor, //colore della linea sotto la tab selezionata
                 indicatorWeight: 3,
                 indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: DettagliBenzinaio.accentColor,
+                labelColor: DettagliBenzinaio
+                    .accentColor, //colore del testo della tab selezionata
                 unselectedLabelColor: Colors.white54,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.bold,
@@ -234,6 +257,7 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
                   fontFamily: 'Chakra Petch',
                   fontStyle: FontStyle.italic,
                 ),
+                //definizione delle tab
                 tabs: const [
                   Tab(text: 'PREZZI'),
                   Tab(text: 'INFO'),
@@ -241,14 +265,18 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
               ),
             ),
 
-            // --- TAB VIEWS ---
+            // --- TAB VIEWS (contenuto delle tab) ---
             Expanded(
               child: TabBarView(
+                //tabview che contiene i contenuti delle tab, associato al controller (DefaultTabController)
+                //(infatti le dimensioni di TabBarView e DefaultTabController devono essere uguali)
                 children: [
+                  //tab prezzi
                   _ListaCarburanti(
                     benzinaio: widget.station,
                     accentColor: DettagliBenzinaio.accentColor,
                   ),
+                  //tab info
                   _InfoBenzinaio(
                     station: widget.station,
                     headerColor: DettagliBenzinaio.headerColor,
@@ -259,23 +287,26 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
             ),
           ],
         ),
-        //PULSANTE "OTTIVI INDICAZIONI" (contenuto in una bottom navigation bar)
+        //PULSANTE "OTTIENI INDICAZIONI" (contenuto in una bottom navigation bar)
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
               width: double.infinity,
               height: 50,
-              child: BottoneOttieniIndicazioni(
-                //azione da eseguire al click sul pulsante "Ottieni indicazioni"
-                onPressed: () => apriDirezioniGoogleMaps(
-                  context,
-                  widget.station.latitudine,
-                  widget.station.longitudine,
-                ),
-                backgroundColor: DettagliBenzinaio.accentColor,
-                foregroundColor: DettagliBenzinaio.headerColor,
-              ),
+              child:
+                  //pulsante "Ottieni indicazioni" (generato dal widget BottoneOttieniIndicazioni su dettagli_stazioni.dart)
+                  BottoneOttieniIndicazioni(
+                    //azione da eseguire al click sul pulsante "Ottieni indicazioni"
+                    //(apro Google Maps con le coordinate della stazione con la funzione apriDirezioniGoogleMaps su dettagli_stazioni.dart)
+                    onPressed: () => apriDirezioniGoogleMaps(
+                      context,
+                      widget.station.latitudine,
+                      widget.station.longitudine,
+                    ),
+                    backgroundColor: DettagliBenzinaio.accentColor,
+                    foregroundColor: DettagliBenzinaio.headerColor,
+                  ),
             ),
           ),
         ),
@@ -292,11 +323,12 @@ class _ListaCarburanti extends StatefulWidget {
   //costruttore del widget
   const _ListaCarburanti({required this.benzinaio, required this.accentColor});
 
+  //metodo di costruzione dello stato del widget
   @override
   State<_ListaCarburanti> createState() => _ListaCarburantiState();
 }
 
-//stato del widget _GasPricesList
+//stato del widget _ListaCarburanti
 class _ListaCarburantiState extends State<_ListaCarburanti> {
   bool _isServito =
       false; //booleano per verificare se il servito è attivo o meno
@@ -309,17 +341,17 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
   static const double _sogliaInMedia =
       0.0005; //soglia minima per la comparazione della media regionale
 
-  //funzione di inizializzazione del widget
+  //funzione di inizializzazione del widget (vado subito a caricare i prezzi)
   @override
   void initState() {
     super.initState();
     _loadPrezzi();
   }
 
-  //funzione di caricamento dei prezzi
+  //metodo privato asincrono di caricamento dei prezzi dal repository
   Future<void> _loadPrezzi() async {
     try {
-      //carico i prezzi e le medie regionali in parallelo
+      //carico i prezzi e le medie in parallelo
       final results = await Future.wait([
         _repo.fetchPrezziByBenzinaio(widget.benzinaio.idImpianto),
         _repo.fetchMedieRegionaliByProvincia(widget.benzinaio.provincia),
@@ -338,11 +370,11 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
     }
   }
 
-  //funzione di fetching della media regionale
+  //metodo di fetching della media regionale del carburante dato in input (se esiste)
   MediaRegionale? _trovaMediaRegionale(PrezzoCarburante prezzo) {
     //ciclo per ogni media nella lista di medie regionali
     for (final media in _medie) {
-      //se la media è per i self (cosi per il prezzo) e il nome del carburante della media è uguale a quello del carburante dato in input
+      //se la media e il prezzo è per il self e il nome del carburante della media è uguale a quello del carburante dato in input
       //ritorno la media stessa
       if (media.isSelf == prezzo.isSelf &&
           media.tipologia.trim().toLowerCase() ==
@@ -387,8 +419,10 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
                   const SizedBox(width: 8),
                   //switch per abilitare/disabilitare il self-service
                   Switch(
-                    value: _isServito,
-                    onChanged: (val) => setState(() => _isServito = val),
+                    value: _isServito, //valore associato allo switch
+                    onChanged: (val) => setState(
+                      () => _isServito = val,
+                    ), //azione da eseguire al cambio dello switch
                     activeThumbColor: Colors.black,
                     activeTrackColor: widget.accentColor,
                   ),
@@ -397,14 +431,14 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
             ],
           ),
           const SizedBox(height: 16),
-          _buildContent(), //richiamo il widget per la creazione del UI del contenuto
+          _preparaContenutoListaCarburante(), //richiamo il widget per la creazione del UI del contenuto
         ],
       ),
     );
   }
 
   //widget che "prepara" il contenuto della lista di prezzi
-  Widget _buildContent() {
+  Widget _preparaContenutoListaCarburante() {
     //gestione degli errori
     if (_errore != null) {
       return Padding(
@@ -420,7 +454,10 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
       );
     }
 
-    //gestione della lista di prezzi (filtraggio in base al self-service)
+    //filtraggio della lista di prezzi tramite il valore di _isServito
+    //(se l'utente vuole i prezzi self, la condizione diventa p.isSelf == true
+    //(vengono restituiti solo i prezzi self) altrimenti p.isSelf == false
+    //(vengono restituiti solo i prezzi serviti))
     final filtrati = _prezzi!.where((p) => p.isSelf == !_isServito).toList();
 
     //ordino i prezzi filtrati per ordine alfabetico
@@ -440,20 +477,25 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
       );
     }
     //altrimenti ritorno la lista di prezzi filtrati
-    return Column(children: filtrati.map(_buildGasCard).toList());
+    return Column(children: filtrati.map(_buildCardBenzinaio).toList());
   }
 
   //widget che crea una card per ogni prezzo
-  Widget _buildGasCard(PrezzoCarburante prezzo) {
+  Widget _buildCardBenzinaio(PrezzoCarburante prezzo) {
     final media = _trovaMediaRegionale(prezzo); //media regionale
     Color?
-    trendColor; //colore del trend (rosso se il carburante costa piu della media, verde altrimenti)
+    trendColor; //colore del "trend" (rosso se il carburante costa piu della media, verde altrimenti)
     IconData? trendIcon; //icona del trend
     String? trendLabel; //testo del trend
 
     //gestione del trend
     if (media != null) {
-      final delta = prezzo.prezzo - media.prezzoMedio;
+      final delta =
+          prezzo.prezzo -
+          media
+              .prezzoMedio; //differenza tra il prezzo del carburante e la media regionale
+      //se la differenza è maggiore della soglia, il carburante costa più della media regionale
+      //altrimenti il carburante costa meno della media regionale
       if (delta > _sogliaInMedia) {
         trendColor = Colors.red;
         trendIcon = Icons.arrow_drop_up;
@@ -598,8 +640,10 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
   //funzione di caricamento delle informazioni aggiuntive del benzinaio
   Future<void> _caricaInfo() async {
     try {
+      //carico le informazioni aggiuntive tramite il repository
       final info = await _repo.fetchInfoByBenzinaio(widget.station.idImpianto);
-      if (!mounted) return;
+      if (!mounted) return; //se il widget non è più montato, esco subito
+      //aggiorno lo stato del widget con le informazioni caricate
       setState(() {
         if (info != null) {
           _infoId = info.id;
@@ -618,7 +662,7 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
   }
 
   //funzione che gestisce il salvataggio delle modifiche
-  Future<void> _onSalva() async {
+  Future<void> _onSalvaInfo() async {
     //il salvataggio richiede che l'utente abbia effettuato il login
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
@@ -628,10 +672,12 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
       return;
     }
 
-    final apStr = _aperturaController.text.trim();
-    final chStr = _chiusuraController.text.trim();
+    final apStr = _aperturaController.text
+        .trim(); //prendo il testo del campo "Apertura" e lo pulisco dagli spazi
+    final chStr = _chiusuraController.text
+        .trim(); //prendo il testo del campo "Chiusura" e lo pulisco dagli spazi
 
-    //gli orari sono obbligatori, esattamente come nella versione Kotlin
+    //gli orari sono obbligatori da inserire
     if (apStr.isEmpty || chStr.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -641,8 +687,10 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
       return;
     }
 
+    //mostro un indicatore di caricamento e chiamo il metodo salvaInfoBenzinaio del repository
     setState(() => _isSaving = true);
     try {
+      //creo un oggetto InfoBenzinaio con le informazioni da salvare
       final nuovaInfo = InfoBenzinaio(
         id: _infoId,
         idImpianto: widget.station.idImpianto,
@@ -654,16 +702,20 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
         descEstesa: _noteController.text.trim(),
       );
 
-      final salvata = await _repo.salvaInfoBenzinaio(nuovaInfo);
+      final salvata = await _repo.salvaInfoBenzinaio(
+        nuovaInfo,
+      ); //salvo le informazioni tramite il repository
       if (!mounted) return;
+      //aggiorno lo stato del widget con le informazioni salvate (se il widget è ancora montato)
       setState(() {
         _infoId = salvata.id;
         _editMode = false;
         _isSaving = false;
       });
+      //mostro un messaggio di conferma tramite uno SnackBar
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Informazioni salvate.')));
+      ).showSnackBar(const SnackBar(content: Text('Informazioni salvate!')));
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -676,9 +728,10 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
   }
 
   //funzione che gestisce la segnalazione di un'informazione errata,
-  //aprendo il client email con un messaggio precompilato (come nella versione Kotlin)
+  //aprendo il client email con un messaggio precompilato
   Future<void> _onSegnala() async {
     final nome = widget.station.bandiera ?? 'Stazione sconosciuta';
+    //creo un URI mailto con il destinatario, l'oggetto e il corpo del messaggio precompilati
     final uri = Uri(
       scheme: 'mailto',
       path: 'info@fuelly.com',
@@ -688,6 +741,7 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
       },
     );
 
+    //lancio l'URI mailto tramite launchUrl, che aprirà il client email predefinito dell'utente
     final opened = await launchUrl(uri);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -711,6 +765,8 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           //NOME DEL GESTORE (se presente)
+          //(...[] è un operatore di spread che permette di scompattare una lista di widget all'interno di un'altra lista di widget)
+          //in questo caso, lo usiamo per generare blocchi di widget condizionali (se il gestore è presente, allora aggiungi questi quattro widget alla Column. Altrimenti, non aggiungere nulla)
           if (gestore != null && gestore.trim().isNotEmpty) ...[
             Text(
               gestore.toUpperCase(),
@@ -829,7 +885,7 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
               const SizedBox(width: 8),
               //pulsante SALVA
               ElevatedButton.icon(
-                onPressed: (_editMode && !_isSaving) ? _onSalva : null,
+                onPressed: (_editMode && !_isSaving) ? _onSalvaInfo : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.accentColor,
                   foregroundColor: widget.headerColor,

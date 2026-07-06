@@ -60,7 +60,8 @@ class _MapsActivityState extends State<MapsActivity> {
       false; //booleano per mostrare il pulsante "cerca in questa area"
   LatLng? _currentCameraCenter; //coordinate della posizione della camera
   bool _isFirstLoad = true;
-  bool _isMovingToUserLocation = false; // Flag per gestire il riposizionamento utente
+  bool _isMovingToUserLocation =
+      false; // Flag per gestire il riposizionamento utente
 
   //metodo di inizializzazione dello stato
   @override
@@ -429,8 +430,9 @@ class _MapsActivityState extends State<MapsActivity> {
                 false, //rimossi i pulsanti di zoom default di Maps
             rotateGesturesEnabled: false, //disabilita la rotazione della mappa
             tiltGesturesEnabled: false, //disabilita la inclinazione della mappa
-            myLocationEnabled: true,       // Mostra il pallino blu
-            myLocationButtonEnabled: false, // Nasconde il pulsante predefinito (usi il tuo)
+            myLocationEnabled: true, // Mostra il pallino blu
+            myLocationButtonEnabled:
+                false, // Nasconde il pulsante predefinito (usi il tuo)
 
             markers:
                 _markers, //popolo la mappa con i marker che abbiamo ricavato
@@ -439,7 +441,9 @@ class _MapsActivityState extends State<MapsActivity> {
               _currentCameraCenter = position.target;
 
               // Se l'utente si sposta manualmente, mostra il pulsante di ricerca
-              if (!_isMovingToUserLocation && !_showSearchAreaButton && !_isFirstLoad) {
+              if (!_isMovingToUserLocation &&
+                  !_showSearchAreaButton &&
+                  !_isFirstLoad) {
                 setState(() {
                   _showSearchAreaButton = true;
                 });
@@ -537,17 +541,17 @@ class _MapsActivityState extends State<MapsActivity> {
           );
         },
         child: CardStazione(
-          title: station.bandiera ?? 'Stazione',
-          subtitle:
+          titolo: station.bandiera ?? 'Stazione',
+          indirizzo:
               '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
-          prezzoBenzina: station.prezzoBenzina != null
+          prezzoPrimario: station.prezzoBenzina != null
               ? 'B: ${station.prezzoBenzina!.toStringAsFixed(3)}€'
               : 'B:N/D',
-          prezzoDiesel: station.prezzoDiesel != null
+          prezzoSecondario: station.prezzoDiesel != null
               ? 'D: ${station.prezzoDiesel!.toStringAsFixed(3)}€'
               : 'D:N/D',
-          color: const Color(0xFF092E23),
-          accentColor: const Color(0xFFE0FF1A),
+          colorePrimario: const Color(0xFF092E23),
+          coloreSecondario: const Color(0xFFE0FF1A),
           logoAsset: station.logoAsset,
         ),
       );
@@ -568,14 +572,14 @@ class _MapsActivityState extends State<MapsActivity> {
         );
       },
       child: CardStazione(
-        title: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
-        subtitle:
+        titolo: station.nome ?? station.operatoreNome ?? 'Colonnina EV',
+        indirizzo:
             '${station.indirizzo ?? ''}${station.comune != null ? ', ${station.comune}' : ''}',
-        prezzoBenzina: station.numPunti != null
+        prezzoPrimario: station.numPunti != null
             ? '${station.numPunti} prese'
             : 'N/D',
-        color: const Color(0xFF0B101E),
-        accentColor: const Color(0xFF00FFCC),
+        colorePrimario: const Color(0xFF0B101E),
+        coloreSecondario: const Color(0xFF00FFCC),
         logoAsset: station.logoAsset,
       ),
     );
