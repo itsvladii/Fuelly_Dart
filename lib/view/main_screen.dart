@@ -59,21 +59,6 @@ class _MainScreenState extends State<MainScreen> {
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    //TODO:sulla mappa certe volte la status bar di Android diventa verde quando faccio tap nella mappa
-    //ma quando scorro la mappa la status bar torna normale. da investigare
-
-    //forzatura della status bar di Android a rimanere in light mode
-    //(con lo stile custom della mappa non si leggeva nulla)
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor:
-            Colors.transparent, //status bar trasparente (solo in Android)
-        statusBarIconBrightness:
-            Brightness.light, //icone in light mode (solo in Android)
-        statusBarBrightness:
-            Brightness.dark, //status bar in dark mode (solo in iOS)
-      ),
-    );
     return Scaffold(
       //impedisce il ridimensionamento della schermata con la tastiera
       resizeToAvoidBottomInset: false,
@@ -87,22 +72,52 @@ class _MainScreenState extends State<MainScreen> {
             index:
                 _currentIndex, //indice della schermata attiva (definito dalla funzione _currentIndex)
             children: [
-              //MAPPA
-              MapsActivity(
-                userLocation: widget.userLocation,
-                listaBenzinai: widget.listaBenzinai,
-                listaColonnineEV: widget.listaColonnineEV,
-                //passo una callback alla mappa per sapere quando l'utente ha selezionato una card (per nascondere la navbar)
-                onSelectionChanged: (bool hasSelection) {
-                  setState(() => _nascondiNavbar = hasSelection);
-                },
+              // 0: MAPPA
+              //AnnotatedRegion è un widget che permette di inserire un valore specifico all'interno dell'albero di rendering dell'app
+              //(in questo caso lo usiamo per cambiare lo stile della barra UI di Android)
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: Brightness.light,
+                  statusBarBrightness: Brightness.dark,
+                ),
+                child: MapsActivity(
+                  userLocation: widget.userLocation,
+                  listaBenzinai: widget.listaBenzinai,
+                  listaColonnineEV: widget.listaColonnineEV,
+                  //passo una callback alla mappa per sapere quando l'utente ha selezionato una card (per nascondere la navbar)
+                  onSelectionChanged: (bool hasSelection) {
+                    setState(() => _nascondiNavbar = hasSelection);
+                  },
+                ),
               ),
-              //SALVATI
-              SalvatiActivity(userLocation: widget.userLocation),
-              //CERCA
-              CercaActivity(userLocation: widget.userLocation),
-              //PROFILO
-              ProfiloActivity(userLocation: widget.userLocation),
+              // 1: SALVATI
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  statusBarColor: Color(0xFF002821),
+                  statusBarIconBrightness: Brightness.light,
+                  statusBarBrightness: Brightness.dark,
+                ),
+                child: SalvatiActivity(userLocation: widget.userLocation),
+              ),
+              // 2: CERCA
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  statusBarColor: Color(0xFF002821),
+                  statusBarIconBrightness: Brightness.light,
+                  statusBarBrightness: Brightness.dark,
+                ),
+                child: CercaActivity(userLocation: widget.userLocation),
+              ),
+              // 3: PROFILO
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  statusBarColor: Color(0xFF002821),
+                  statusBarIconBrightness: Brightness.light,
+                  statusBarBrightness: Brightness.dark,
+                ),
+                child: ProfiloActivity(userLocation: widget.userLocation),
+              ),
             ],
           ),
 

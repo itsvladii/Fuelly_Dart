@@ -454,14 +454,6 @@ class _CercaActivityState extends State<CercaActivity> {
   //funzione di costruzione dell'interfaccia utente della schermata di ricerca
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Color(0xFF002821),
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-    );
-
     return Scaffold(
       backgroundColor: Colors.white,
       // Impedisce il ridimensionamento della schermata con la tastiera

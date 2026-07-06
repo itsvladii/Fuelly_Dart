@@ -78,18 +78,6 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Color(
-          0xFF002821,
-        ), //status bar trasparente (solo in Android)
-        statusBarIconBrightness:
-            Brightness.light, //icone in light mode (solo in Android)
-        statusBarBrightness:
-            Brightness.dark, //status bar in dark mode (solo in iOS)
-      ),
-    );
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(

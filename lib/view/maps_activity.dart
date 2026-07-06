@@ -391,19 +391,6 @@ class _MapsActivityState extends State<MapsActivity> {
   // ==========================================
   @override
   Widget build(BuildContext context) {
-    //forzatura della status bar di Android a rimanere in light mode
-    //(con lo stile custom della mappa non si leggeva nulla)
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor:
-            Colors.transparent, //status bar trasparente (solo in Android)
-        statusBarIconBrightness:
-            Brightness.light, //icone in light mode (solo in Android)
-        statusBarBrightness:
-            Brightness.dark, //status bar in dark mode (solo in iOS)
-      ),
-    );
-
     //true se è selezionato un benzinaio o una colonnina EV (card visibile)
     final bool hasSelection =
         _benzinaioSelezionato != null || _colonninaSelezionata != null;
