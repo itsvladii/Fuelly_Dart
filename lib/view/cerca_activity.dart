@@ -347,11 +347,10 @@ class _CercaActivityState extends State<CercaActivity> {
             final stato = c.stato?.toLowerCase() ?? '';
             // Un connettore NON è operativo se il suo stato contiene parole chiave negative.
             final nonOperativo =
-                stato.contains('non') ||
-                stato.contains('unavailable') ||
-                stato.contains('inactive') ||
-                stato.contains('offline') ||
-                stato.contains('faulted');
+                stato.contains('planned') ||
+                stato.contains('partly') ||
+                stato.contains('unknown') ||
+                stato.contains('temporarly');
             return !nonOperativo;
           });
           if (!tuttiOperativi) continue;
