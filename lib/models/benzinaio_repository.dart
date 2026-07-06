@@ -159,4 +159,15 @@ class BenzinaioRepository {
     //restituisco true se esiste almeno una riga, false altrimenti
     return (response as List).isNotEmpty;
   }
+
+  Future<List<Benzinaio>> fetchTopSalvatiBenzinai() async {
+    //chiamiamo la funzione RPC
+    final response = await _client.rpc('get_benzinai_piu_salvati_full');
+    final List<dynamic> data = response as List<dynamic>;
+
+    //mappatura dei risultati della query in una lista di Benzinai
+    return data
+        .map((e) => Benzinaio.fromMap(e as Map<String, dynamic>))
+        .toList();
+  }
 }

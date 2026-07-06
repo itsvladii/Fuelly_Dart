@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/benzinaio.dart';
 import '../models/benzinaio_repository.dart';
 import '../models/colonninaEV.dart';
@@ -57,8 +56,9 @@ class _CardData {
   final Color colorePrimario;
   final Color coloreSecondario;
   final String? logoAsset;
+  final double? prezzoOrdinamento; // Usato per il filtro "Benzina economica"
   final double?
-  prezzoOrdinamento; // Usato per il filtro "Benzina economica" e "Diesel economico"
+  prezzoOrdinamentoDiesel; // Usato per il filtro "Diesel economico"
   final VoidCallback
   onTap; //callback quando l'utente clicca sulla card (apre la schermata di dettaglio)
 
@@ -73,6 +73,7 @@ class _CardData {
     required this.coloreSecondario,
     this.logoAsset,
     this.prezzoOrdinamento,
+    this.prezzoOrdinamentoDiesel,
     required this.onTap,
   });
 }
@@ -101,11 +102,8 @@ class _CercaActivityState extends State<CercaActivity> {
   bool _isLoading = true; //true se i dati sono in fase di caricamento
   List<Benzinaio> _benzinai = []; //lista dei benzinai caricata dal DB
   List<ColonninaEV> _colonnine = []; //lista delle colonnine EV caricata dal DB
-  Set<int> _idBenzinaiSalvati =
-      {}; //lista degli ID dei benzinai salvati dall'utente (per il filtro "Top salvati")
-  Set<int> _idColonnineSalvate =
-      {}; //lista degli ID delle colonnine EV salvate dall'utente (per il filtro "Top salvati")
-
+  List<Benzinaio> _topBenzinai = []; //lista dei benzinai più salvati
+  List<ColonninaEV> _topColonnine = []; //lista delle colonnine più salvate
   // LISTA CACHATA DEI RISULTATI (evita di ricalcolare tutto ad ogni frame)
   List<_CardData> _filteredCards = [];
 
@@ -170,36 +168,23 @@ class _CercaActivityState extends State<CercaActivity> {
           lat: widget.userLocation.latitude,
           lon: widget.userLocation.longitude,
         ),
+        // Carica le stazioni più salvate da tutti gli utenti
+        _gasRepo.fetchTopSalvatiBenzinai(),
+        _evRepo.fetchTopSalvatiColonnine(),
       ]);
-
-      final user = Supabase
-          .instance
-          .client
-          .auth
-          .currentUser; // Recupera l'utente attualmente loggato
-      List<Benzinaio> salvatiGas = [];
-      List<ColonninaEV> salvateEv = [];
-      if (user != null) {
-        // Se l'utente è loggato, recupera i benzinai e le colonnine salvate
-        final salvatiResults = await Future.wait([
-          _gasRepo.fetchBenzinaiSalvati(user.id),
-          _evRepo.fetchColonnineSalvate(user.id),
-        ]);
-        salvatiGas = salvatiResults[0] as List<Benzinaio>;
-        salvateEv = salvatiResults[1] as List<ColonninaEV>;
-      }
 
       if (!mounted) return;
 
       // Aggiorna lo stato con i dati caricati
       _benzinai = results[0] as List<Benzinaio>;
       _colonnine = results[1] as List<ColonninaEV>;
-      _idBenzinaiSalvati = salvatiGas.map((e) => e.idImpianto).toSet();
-      _idColonnineSalvate = salvateEv.map((e) => e.ocmId).toSet();
+      _topBenzinai = results[2] as List<Benzinaio>;
+      _topColonnine = results[3] as List<ColonninaEV>;
 
       //calcola le card iniziali e ferma il caricamento
       _applicaFiltri();
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Errore _caricaDati: $e');
       if (!mounted) return;
       setState(() => _isLoading = false);
     }
@@ -242,10 +227,16 @@ class _CercaActivityState extends State<CercaActivity> {
             .benzinai; //true se l'utente ha selezionato "Benzinai" nei filtri avanzati, false se ha selezionato "EV"
     final List<_CardData> cards = []; //lista temporanea dei risultati filtrati
 
+    // Determina le liste sorgente in base al filtro rapido attivo
+    final List<Benzinaio> benzinaiSource =
+        _filtroRapido == _FiltroRapido.topSalvati ? _topBenzinai : _benzinai;
+    final List<ColonninaEV> colonnineSource =
+        _filtroRapido == _FiltroRapido.topSalvati ? _topColonnine : _colonnine;
+
     // FILTRO BENZINAI
     if (isGas) {
       //ciclo per ogni benzinaio
-      for (final s in _benzinai) {
+      for (final s in benzinaiSource) {
         //FILTRO TESTUALE
         final matchTesto =
             query.isEmpty ||
@@ -255,12 +246,6 @@ class _CercaActivityState extends State<CercaActivity> {
             (s.indirizzo?.toLowerCase().contains(query) ?? false);
 
         if (!matchTesto) continue;
-
-        // FILTRO RAPIDO "TOP SALVATI"
-        if (_filtroRapido == _FiltroRapido.topSalvati &&
-            !_idBenzinaiSalvati.contains(s.idImpianto)) {
-          continue;
-        }
 
         // FILTRO AVANZATO CARBURANTI
         if (_carburantiSelezionati.isNotEmpty) {
@@ -325,6 +310,7 @@ class _CercaActivityState extends State<CercaActivity> {
             coloreSecondario: const Color(0xFFE0FF1A),
             logoAsset: s.logoAsset,
             prezzoOrdinamento: s.prezzoBenzina,
+            prezzoOrdinamentoDiesel: s.prezzoDiesel,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => DettagliBenzinaio(
@@ -339,7 +325,7 @@ class _CercaActivityState extends State<CercaActivity> {
     } else {
       //se non è un benzinaio, è una colonnina EV
       //ciclo per ogni colonnina EV
-      for (final s in _colonnine) {
+      for (final s in colonnineSource) {
         //FILTRO TESTUALE
         final matchTesto =
             query.isEmpty ||
@@ -351,21 +337,24 @@ class _CercaActivityState extends State<CercaActivity> {
 
         if (!matchTesto) continue;
 
-        // FILTRO RAPIDO "TOP SALVATI"
-        if (_filtroRapido == _FiltroRapido.topSalvati &&
-            !_idColonnineSalvate.contains(s.ocmId)) {
-          continue;
-        }
-
         // FILTRO AVANZATO SOLO OPERATIVI
         if (_soloOperative) {
-          final stato = s.stato?.toLowerCase() ?? '';
-          final nonOperativa =
-              stato.contains('non') ||
-              stato.contains('unavailable') ||
-              stato.contains('inactive') ||
-              stato.contains('offline');
-          if (nonOperativa) continue;
+          // Una stazione è operativa se ha almeno un connettore E tutti i connettori sono operativi.
+          if (s.connettori.isEmpty) {
+            continue; // Non operativa se non ha connettori.
+          }
+          final tuttiOperativi = s.connettori.every((c) {
+            final stato = c.stato?.toLowerCase() ?? '';
+            // Un connettore NON è operativo se il suo stato contiene parole chiave negative.
+            final nonOperativo =
+                stato.contains('non') ||
+                stato.contains('unavailable') ||
+                stato.contains('inactive') ||
+                stato.contains('offline') ||
+                stato.contains('faulted');
+            return !nonOperativo;
+          });
+          if (!tuttiOperativi) continue;
         }
 
         // FILTRO RAPIDO "VICINO A ME"
@@ -381,10 +370,14 @@ class _CercaActivityState extends State<CercaActivity> {
         }
 
         //comune+provincia
+        final locationParts = [
+          s.comune,
+          s.provincia,
+        ].where((p) => p != null && p.isNotEmpty).join(', ');
 
         final subtitle = [
           s.indirizzo,
-          '${s.comune ?? ''}, ${s.provincia ?? ''}',
+          locationParts,
           'Stazione di ricarica elettrica',
         ].where((e) => e != null && e.isNotEmpty).join('\n');
 
@@ -437,14 +430,15 @@ class _CercaActivityState extends State<CercaActivity> {
       });
     } else if (_filtroRapido == _FiltroRapido.dieselEconomico && isGas) {
       cards.sort((a, b) {
-        final pa = a.prezzoSecondario;
-        final pb = b.prezzoSecondario;
+        final pa = a.prezzoOrdinamentoDiesel;
+        final pb = b.prezzoOrdinamentoDiesel;
         if (pa == null && pb == null) return 0;
         if (pa == null) return 1;
         if (pb == null) return -1;
         return pa.compareTo(pb);
       });
-    } else {
+    } else if (_filtroRapido != _FiltroRapido.topSalvati) {
+      // ORDINA PER DISTANZA SOLO SE NON SIAMO NEL FILTRO TOP SALVATI
       cards.sort((a, b) => a.distanzaKm.compareTo(b.distanzaKm));
     }
 
@@ -509,19 +503,21 @@ class _CercaActivityState extends State<CercaActivity> {
                     onTap: () => _impostaFiltroRapido(_FiltroRapido.topSalvati),
                   ),
                   const SizedBox(width: 10),
-                  _ChipRapido(
-                    label: 'Benzina economica',
-                    selected: _filtroRapido == _FiltroRapido.benzinaEconomica,
-                    onTap: () =>
-                        _impostaFiltroRapido(_FiltroRapido.benzinaEconomica),
-                  ),
-                  const SizedBox(width: 10),
-                  _ChipRapido(
-                    label: 'Diesel economico',
-                    selected: _filtroRapido == _FiltroRapido.dieselEconomico,
-                    onTap: () =>
-                        _impostaFiltroRapido(_FiltroRapido.dieselEconomico),
-                  ),
+                  if (_tipoStazione == _TipoStazioneFiltro.benzinai) ...[
+                    _ChipRapido(
+                      label: 'Benzina economica',
+                      selected: _filtroRapido == _FiltroRapido.benzinaEconomica,
+                      onTap: () =>
+                          _impostaFiltroRapido(_FiltroRapido.benzinaEconomica),
+                    ),
+                    const SizedBox(width: 10),
+                    _ChipRapido(
+                      label: 'Diesel economico',
+                      selected: _filtroRapido == _FiltroRapido.dieselEconomico,
+                      onTap: () =>
+                          _impostaFiltroRapido(_FiltroRapido.dieselEconomico),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -572,11 +568,7 @@ class _CercaActivityState extends State<CercaActivity> {
 
   //funzione di costruzione della "lista vuota"
   Widget _buildListaVuota() {
-    final messaggio =
-        _filtroRapido == _FiltroRapido.topSalvati &&
-            Supabase.instance.client.auth.currentUser == null
-        ? 'Devi effettuare il login per vedere i tuoi salvati'
-        : 'Nessun risultato trovato';
+    const messaggio = 'Nessun risultato trovato';
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
@@ -860,8 +852,10 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
                   icon: Icons.local_gas_station,
                   selected: _tipo == _TipoStazioneFiltro.benzinai,
                   selectedColor: const Color(0xFFE0FF1A),
-                  onTap: () =>
-                      setState(() => _tipo = _TipoStazioneFiltro.benzinai),
+                  onTap: () => setState(() {
+                    _tipo = _TipoStazioneFiltro.benzinai;
+                    _soloOperative = false; // Resetta filtro specifico per EV
+                  }),
                 ),
               ),
               const SizedBox(width: 12),
@@ -871,67 +865,73 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
                   icon: Icons.bolt,
                   selected: _tipo == _TipoStazioneFiltro.ev,
                   selectedColor: const Color(0xFF00FFCC),
-                  onTap: () => setState(() => _tipo = _TipoStazioneFiltro.ev),
+                  onTap: () => setState(() {
+                    _tipo = _TipoStazioneFiltro.ev;
+                    _carburanti
+                        .clear(); // Resetta filtro specifico per benzinai
+                  }),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          const Text(
-            'CARBURANTE',
-            style: TextStyle(
-              fontFamily: 'Chakra Petch',
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-              letterSpacing: 0.5,
-              color: Colors.black45,
+          if (_tipo == _TipoStazioneFiltro.benzinai) ...[
+            const Text(
+              'CARBURANTE',
+              style: TextStyle(
+                fontFamily: 'Chakra Petch',
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                letterSpacing: 0.5,
+                color: Colors.black45,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _carburantiFiltrabili.map((c) {
-              final selected = _carburanti.contains(c);
-              return GestureDetector(
-                onTap: () => setState(() {
-                  if (selected) {
-                    _carburanti.remove(c);
-                  } else {
-                    _carburanti.add(c);
-                  }
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? const Color(0xFFE0FF1A) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected
-                          ? const Color(0xFFE0FF1A)
-                          : Colors.black26,
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _carburantiFiltrabili.map((c) {
+                final selected = _carburanti.contains(c);
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    if (selected) {
+                      _carburanti.remove(c);
+                    } else {
+                      _carburanti.add(c);
+                    }
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFFE0FF1A) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFFE0FF1A)
+                            : Colors.black26,
+                      ),
+                    ),
+                    child: Text(
+                      c,
+                      style: TextStyle(
+                        fontFamily: 'DMSans',
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    c,
-                    style: TextStyle(
-                      fontFamily: 'DMSans',
-                      fontSize: 13,
-                      fontWeight: selected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 24),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 24),
+          ],
           //PULSANTE SOLO OPERATIVI
           const Text(
             'OPZIONI',

@@ -8,7 +8,7 @@ import 'models/colonninaEV_repository.dart';
 import 'models/benzinaio.dart';
 import 'models/colonninaEV.dart';
 import 'view/main_screen.dart';
-import 'view/auth/login_screen.dart';
+import 'view/auth/login_activity.dart';
 
 //funzione di ingresso dell'applicazione (main)
 Future<void> main() async {
@@ -146,7 +146,7 @@ class _MyAppState extends State<MyApp> {
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high, // Più veloce di .high
-        timeLimit: Duration(seconds: 5),   // Non aspettare all'infinito
+        timeLimit: Duration(seconds: 5), // Non aspettare all'infinito
       ),
     );
   }

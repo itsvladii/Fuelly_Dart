@@ -4,8 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../main.dart' show MyApp;
 import 'auth/auth_shared.dart';
-import 'auth/login_screen.dart';
-import 'auth/register_screen.dart';
+import 'auth/login_activity.dart';
+import 'auth/register_activity.dart';
 
 //schermata profilo
 class ProfiloActivity extends StatefulWidget {

@@ -49,7 +49,6 @@ class ColonninaEVRepository {
 
   //funzione che aggiunge/rimuove una colonnina dai salvati dell'utente,
   //restituendo true se ora risulta salvata, false se è stata rimossa
-  //(il parametro "ocmId" corrisponde alla colonna "idImpianto" su Supabase)
   Future<bool> toggleSalvatoColonnina(String userId, int ocmId) async {
     const tabella = 'salvati_ev';
     final esistente = await _client
@@ -83,5 +82,17 @@ class ColonninaEVRepository {
         .eq('idImpianto', ocmId);
     //restituisco true se esiste almeno una riga, false altrimenti
     return (response as List).isNotEmpty;
+  }
+
+  //funzione che restituisce le colonnine di ricarica più salvate
+  Future<List<ColonninaEV>> fetchTopSalvatiColonnine() async {
+    //chiamiamo la funzione RPC (versione piu "completa" della sua controparte Kotlin)
+    final response = await _client.rpc('get_colonnine_piu_salvate_full');
+    final List<dynamic> data = response as List<dynamic>;
+
+    //mappo i risultati in una lista di ColonnineEV
+    return data
+        .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
+        .toList();
   }
 }

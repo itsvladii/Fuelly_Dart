@@ -1,35 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/benzinaio.dart';
 import '../../models/colonninaEV.dart';
-import '../main_screen.dart';
 import 'auth_shared.dart';
-import 'register_screen.dart';
+import 'login_activity.dart';
 
-//schermata di login
-class LoginActivity extends StatefulWidget {
-  final List<Benzinaio>? listaBenzinai; //lista benzinai
-  final List<ColonninaEV>? listaColonnine; //lista colonnine EV
-  final LatLng? userLocation;
+//schermata di registrazione
+class RegistrazioneActivity extends StatefulWidget {
+  final List<Benzinaio>? gasStations; //lista benzinai
+  final List<ColonninaEV>? evStations; //lista colonnine EV
+  final LatLng? userLocation; //localizzazione dell'utente
 
   //costruttore del widget
-  const LoginActivity({
+  const RegistrazioneActivity({
     super.key,
-    this.listaBenzinai,
-    this.listaColonnine,
+    this.gasStations,
+    this.evStations,
     this.userLocation,
   });
 
   //stato del widget
   @override
-  State<LoginActivity> createState() => _LoginActivityState();
+  State<RegistrazioneActivity> createState() => _RegistrazioneActivityState();
 }
 
-//stato dell'LoginScreen
-class _LoginActivityState extends State<LoginActivity> {
+class _RegistrazioneActivityState extends State<RegistrazioneActivity> {
+  //controller per il campo nome
+  final TextEditingController _nomeController = TextEditingController();
   //controller per il campo email
   final TextEditingController _emailController = TextEditingController();
   //controller per il campo password
@@ -37,61 +36,64 @@ class _LoginActivityState extends State<LoginActivity> {
 
   bool _isLoading = false; //booleano per lo stato di caricamento
 
-  //verifico se ho la lista di benzinai e colonnine gia carica (questo indica che la schermata di login è caricata dopo lo splash)
-  //ci permette di passare da login alla mappa con la lista di stazioni gia caricata dallo splash
-  bool get _isStartupGate =>
-      widget.listaBenzinai != null && widget.listaColonnine != null;
-
   //funzione di pulizia del widget (libero i controller dalla memoria)
   @override
   void dispose() {
+    _nomeController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  //funzione privata che prosegue verso la mappa (se siamo nel flusso di avvio)
-  //oppure chiude semplicemente la schermata di login
-  void _passaMappa({required bool loggedIn}) {
-    if (_isStartupGate) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          //passo alla MapsActivity
-          builder: (context) => MainScreen(
-            listaBenzinai: widget.listaBenzinai!,
-            listaColonnineEV: widget.listaColonnine!,
-            userLocation: widget.userLocation!,
-          ),
-        ),
-      );
-    } else {
-      Navigator.of(context).pop(loggedIn);
-    }
-  }
-
-  //funzione privata che gestisce il login manuale tramite email e password
-  Future<void> _login() async {
+  //funzione che gestisce la registrazione di un nuovo utente
+  Future<void> _registrati() async {
+    final nome = _nomeController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    //verifico che i campi siano popolati
-    if (email.isEmpty || password.isEmpty) {
+    //verifico che tutti i campi siano popolati
+    if (nome.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Compila tutti i campi.')));
+      return;
+    }
+
+    //verifico che la password sia di almeno 6 caratteri
+    if (password.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Inserisci email e password.')),
+        const SnackBar(
+          content: Text('La password deve avere almeno 6 caratteri.'),
+        ),
       );
       return;
     }
 
     setState(() => _isLoading = true);
     try {
-      //eseguo il login tramite Supabase
-      await Supabase.instance.client.auth.signInWithPassword(
+      //registro l'utente tramite Supabase, salvando il nome nei metadati
+      await Supabase.instance.client.auth.signUp(
         email: email,
         password: password,
+        data: {'full_name': nome},
       );
 
       if (!mounted) return;
-      _passaMappa(loggedIn: true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registrazione completata! Effettua il login.'),
+        ),
+      );
+      //torno alla schermata di login una volta registrato
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => LoginActivity(
+            listaBenzinai: widget.gasStations,
+            listaColonnine: widget.evStations,
+            userLocation: widget.userLocation,
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -105,18 +107,6 @@ class _LoginActivityState extends State<LoginActivity> {
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Color(
-          0xFF002821,
-        ), //status bar trasparente (solo in Android)
-        statusBarIconBrightness:
-            Brightness.light, //icone in light mode (solo in Android)
-        statusBarBrightness:
-            Brightness.dark, //status bar in dark mode (solo in iOS)
-      ),
-    );
-
     return Scaffold(
       backgroundColor: authBodyColor,
       body: SafeArea(
@@ -134,8 +124,16 @@ class _LoginActivityState extends State<LoginActivity> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     //TITOLO
-                    const AuthTitoloSezione('ACCEDI CON IL TUO ACCOUNT'),
+                    const AuthTitoloSezione('CREA IL TUO ACCOUNT'),
                     const SizedBox(height: 28),
+
+                    //CAMPO NOME
+                    AuthTextBox(
+                      controller: _nomeController,
+                      hint: 'Nome',
+                      icon: Icons.person_outline,
+                    ),
+                    const SizedBox(height: 16),
 
                     //CAMPO EMAIL
                     AuthTextBox(
@@ -149,34 +147,34 @@ class _LoginActivityState extends State<LoginActivity> {
                     //CAMPO PASSWORD
                     AuthTextBox(
                       controller: _passwordController,
-                      hint: 'Password',
+                      hint: 'Password (min. 6 caratteri)',
                       icon: Icons.shield_outlined,
                       isPassword: true,
                     ),
                     const SizedBox(height: 24),
 
-                    //PULSANTE ACCEDI
+                    //PULSANTE REGISTRATI
                     AuthPulsante(
-                      label: 'Accedi',
+                      label: 'Registrati',
                       isLoading: _isLoading,
-                      onPressed: _login,
+                      onPressed: _registrati,
                     ),
                     const SizedBox(height: 8),
 
-                    //LINK ALLA REGISTRAZIONE
+                    //LINK AL LOGIN
                     Center(
                       child: AuthSwitchLink(
-                        prefixText: 'Non hai un account? ',
-                        actionText: 'Registrati!',
+                        prefixText: 'Hai già un account? ',
+                        actionText: 'Accedi!',
                         onPressed: _isLoading
                             ? null
                             : () {
-                                //se ho cliccato Registrati, passo alla schermata di registrazione
+                                //se ho cliccato Accedi, passo alla schermata di login
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
-                                    builder: (context) => RegistrazioneActivity(
-                                      gasStations: widget.listaBenzinai,
-                                      evStations: widget.listaColonnine,
+                                    builder: (context) => LoginActivity(
+                                      listaBenzinai: widget.gasStations,
+                                      listaColonnine: widget.evStations,
                                       userLocation: widget.userLocation,
                                     ),
                                   ),
@@ -184,8 +182,6 @@ class _LoginActivityState extends State<LoginActivity> {
                               },
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    const Divider(color: Colors.black12),
                     const SizedBox(height: 16),
                   ],
                 ),
