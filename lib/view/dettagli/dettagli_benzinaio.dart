@@ -36,7 +36,7 @@ Color _coloreCarburante(String nome) {
 
 /// Costruisce il testo da condividere per un benzinaio.
 String _shareTextBuilderGas(Benzinaio station) {
-  final sb = StringBuffer();
+  final sb = StringBuffer();//oggetto StringBuffer per costruire il testo da condividere
   sb.writeln('⛽ *${station.bandiera ?? 'Stazione'}*');
   sb.writeln('📍 ${station.indirizzo ?? ''}, ${station.comune ?? ''}\n');
 
@@ -85,8 +85,7 @@ class DettagliBenzinaio extends StatefulWidget {
 }
 
 class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
-  final BenzinaioRepository _repo =
-      BenzinaioRepository(); //repository dei benzinai
+  final BenzinaioRepository _repo = BenzinaioRepository(); //repository dei benzinai
 
   bool _isSaved = false; //true se il benzinaio è già nei salvati dell'utente
   bool _isTogglingBookmark = false; //true mentre la chiamata al DB è in corso
@@ -99,16 +98,17 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
   }
 
   //metodo asincrono privato che controlla se il benzinaio è già salvato dall'utente corrente
-  Future<void> _verificaSalvato() async {
+  Future<void> _verificaSalvato() async
+  {
     final user = Supabase.instance.client.auth.currentUser; //l'utente corrente
+
     if (user == null) return; //se l'utente non è loggato, esco subito
+
     try {
       //tramite il repository dei benzinai, verifico se il benzinaio è già salvato dall'utente corrente tramite
       //il metodo verificaSalvatoBenzinaio, che ritorna un booleano (await serve per attendere il risultato della chiamata asincrona)
-      final saved = await _repo.verificaSalvatoBenzinaio(
-        user.id,
-        widget.station.idImpianto,
-      );
+      final saved = await _repo.verificaSalvatoBenzinaio(user.id, widget.station.idImpianto,);
+
       //se il widget è ancora montato (quindi ancora "attivo"), aggiorno lo stato del widget con il risultato della verifica
       if (mounted) setState(() => _isSaved = saved);
     }
@@ -125,15 +125,18 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
   //metodo privato asincrono che aggiunge o rimuove il benzinaio dai salvati
   Future<void> _salvaBenzinaio() async {
     final user = Supabase.instance.client.auth.currentUser; //l'utente corrente
+
     //se l'utente non è loggato, mostro un messaggio di errore
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Devi effettuare il login per salvare.')),
       );
       return;
+
     } else {
       //se l'utente è loggato, mostro un indicatore di caricamento e chiamo il metodo toggleSalvatoBenzinaio del repository dei benzinai
       setState(() => _isTogglingBookmark = true);
+
       try {
         //effettuo la chiamata al DB per aggiungere o rimuovere il benzinaio dai salvati dell'utente corrente
         //tramite il repo con il suo metodo toggleSalvatoBenzinaio (riporta un booleano che indica il nuovo stato di salvataggio del benzinaio)
@@ -203,25 +206,25 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
             //pulsante salvataggio (in base allo stato di _isSaved, mostro l'icona del bookmark pieno o vuoto)
             //se _isTogglingBookmark è true, mostro un indicatore di caricamento
             _isTogglingBookmark
-                ? const Padding(
+                ? const Padding( //Padding per centrare l'indicatore di caricamento
                     padding: EdgeInsets.all(12),
                     child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
+                      child: CircularProgressIndicator( //indicatore di caricamento
                         strokeWidth: 2,
                         color: Colors.white,
                       ),
                     ),
                   )
-                : IconButton(
+                : IconButton( //pulsante con bookmark
                     icon: Icon(
                       _isSaved ? Icons.bookmark : Icons.bookmark_border,
                       color: _isSaved
                           ? DettagliBenzinaio.accentColor
                           : Colors.white,
                     ),
-                    onPressed: _salvaBenzinaio,
+                    onPressed: _salvaBenzinaio, //richiamo la funzione al click dell'icona
                   ),
           ],
         ),
@@ -288,8 +291,8 @@ class _DettagliBenzinaioState extends State<DettagliBenzinaio> {
           ],
         ),
         //PULSANTE "OTTIENI INDICAZIONI" (contenuto in una bottom navigation bar)
-        bottomNavigationBar: SafeArea(
-          child: Padding(
+        bottomNavigationBar: SafeArea( //bottom navigation bar
+          child: Padding( //padding per centrare il pulsante
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
               width: double.infinity,
@@ -387,6 +390,7 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
   }
 
   //metodo principale di costruzione dell'UI
+  //WIDGET DELLE POMPE PER LO SPECIFICO BENZINAIO
   @override
   Widget build(BuildContext context) {
     //contenitore principale (SingleChildScrollView ci permette di scorrere il contenuto)
@@ -480,7 +484,7 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
     return Column(children: filtrati.map(_buildCardBenzinaio).toList());
   }
 
-  //widget che crea una card per ogni prezzo
+  //widget che crea una CARD PER OGNI PREZZO DEL CARBURANTE
   Widget _buildCardBenzinaio(PrezzoCarburante prezzo) {
     final media = _trovaMediaRegionale(prezzo); //media regionale
     Color?
@@ -490,10 +494,9 @@ class _ListaCarburantiState extends State<_ListaCarburanti> {
 
     //gestione del trend
     if (media != null) {
-      final delta =
-          prezzo.prezzo -
-          media
-              .prezzoMedio; //differenza tra il prezzo del carburante e la media regionale
+
+      final delta = prezzo.prezzo - media.prezzoMedio; //differenza tra il prezzo del carburante e la media regionale
+
       //se la differenza è maggiore della soglia, il carburante costa più della media regionale
       //altrimenti il carburante costa meno della media regionale
       if (delta > _sogliaInMedia) {
@@ -750,9 +753,10 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
     }
   }
 
-  //metodo principale di costruzione dell'UI
+  //WIDGET PER IL BAGNO , GESTORE, ORARI....
   @override
   Widget build(BuildContext context) {
+
     final gestore = widget.station.gestore; //nome del gestore (se presente)
 
     if (_isLoading) {
@@ -885,6 +889,7 @@ class _InfoBenzinaioState extends State<_InfoBenzinaio> {
               const SizedBox(width: 8),
               //pulsante SALVA
               ElevatedButton.icon(
+
                 onPressed: (_editMode && !_isSaving) ? _onSalvaInfo : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.accentColor,
@@ -932,6 +937,7 @@ class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.title, required this.child});
 
   //metodo principale di costruzione dell'UI
+  //WIDGET DI UNA CARD GENERICA USATA NEL TAB INFO (per "raggruppare" i campi in sezioni)
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -980,6 +986,7 @@ class _InfoTextField extends StatelessWidget {
   });
 
   //metodo principale di costruzione dell'UI
+  //WIDGET DI UN CAMPO DI TESTO USATO NEL TAB INFO
   @override
   Widget build(BuildContext context) {
     return TextField(
@@ -1030,6 +1037,7 @@ class _InfoSwitchRow extends StatelessWidget {
     required this.onChanged,
   });
 
+  //WIDGET ETICHETTA + SWITCH (BAGNO)
   //metodo principale di costruzione dell'UI
   @override
   Widget build(BuildContext context) {

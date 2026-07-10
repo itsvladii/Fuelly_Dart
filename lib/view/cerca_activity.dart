@@ -190,7 +190,10 @@ class _CercaActivityState extends State<CercaActivity> {
     }
   }
 
+  //funzione che apre il pannello "Filtri Avanzati"
   Future<void> _apriFiltriAvanzati() async {
+
+    //showModalBottomSheet è una funzione di flutter che apre un bottom sheet
     final result = await showModalBottomSheet<_FiltriAvanzatiResult>(
       context: context,
       isScrollControlled: true,
@@ -229,9 +232,9 @@ class _CercaActivityState extends State<CercaActivity> {
 
     // Determina le liste sorgente in base al filtro rapido attivo
     final List<Benzinaio> benzinaiSource =
-        _filtroRapido == _FiltroRapido.topSalvati ? _topBenzinai : _benzinai;
+        _filtroRapido == _FiltroRapido.topSalvati ? _topBenzinai : _benzinai; //lista dei benzinai più salvati o tutti i benzinai
     final List<ColonninaEV> colonnineSource =
-        _filtroRapido == _FiltroRapido.topSalvati ? _topColonnine : _colonnine;
+        _filtroRapido == _FiltroRapido.topSalvati ? _topColonnine : _colonnine;//lista delle colonnine più salvate o tutte le colonnine EV
 
     // FILTRO BENZINAI
     if (isGas) {
@@ -249,7 +252,7 @@ class _CercaActivityState extends State<CercaActivity> {
 
         // FILTRO AVANZATO CARBURANTI
         if (_carburantiSelezionati.isNotEmpty) {
-          final haCarburante = _carburantiSelezionati.any((c) {
+          final haCarburante = _carburantiSelezionati.any((c) { //se almeno un carburante è selezionato
             switch (c) {
               case 'Benzina':
                 return s.prezzoBenzina != null;
@@ -313,7 +316,7 @@ class _CercaActivityState extends State<CercaActivity> {
             prezzoOrdinamentoDiesel: s.prezzoDiesel,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => DettagliBenzinaio(
+                builder: (_) => DettagliBenzinaio( //mi sposto alla schermata di dettaglio del benzinaio al click sulla card
                   station: s,
                   userLocation: widget.userLocation,
                 ),
@@ -457,7 +460,7 @@ class _CercaActivityState extends State<CercaActivity> {
       backgroundColor: Colors.white,
       // Impedisce il ridimensionamento della schermata con la tastiera
       resizeToAvoidBottomInset: false,
-      body: SafeArea(
+      body: SafeArea( //widget per includere altri widget all'interno di uno scaffold
         bottom: false,
         child: Column(
           children: [
@@ -516,13 +519,13 @@ class _CercaActivityState extends State<CercaActivity> {
 
             // LISTA DEI RISULTATI OTTIMIZZATA
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : RefreshIndicator(
-                      onRefresh: _caricaDati,
+              child: _isLoading //se i dati sono in fase di caricamento
+                  ? const Center(child: CircularProgressIndicator()) //mostra un caricamento
+                  : RefreshIndicator( //widget per gestire l'aggiornamento della lista
+                      onRefresh: _caricaDati, //funzione di refresh
                       child: _filteredCards.isEmpty
                           ? _buildListaVuota()
-                          : ListView.builder(
+                          : ListView.builder( //mostra la lista dei risultati filtrati
                               padding: EdgeInsets.fromLTRB(
                                 16,
                                 0,
@@ -534,9 +537,9 @@ class _CercaActivityState extends State<CercaActivity> {
                                 final c = _filteredCards[index];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 16),
-                                  child: GestureDetector(
-                                    onTap: c.onTap,
-                                    child: CardStazione(
+                                  child: GestureDetector( //gestisce il click sulla card
+                                    onTap: c.onTap, //chiamata alla funzione di dettaglio
+                                    child: CardStazione( //mostra la card con i dati del benzinaio/colonnina
                                       titolo: c.title,
                                       indirizzo: c.subtitle,
                                       prezzoPrimario: c.prezzoPrimario,
@@ -561,10 +564,10 @@ class _CercaActivityState extends State<CercaActivity> {
   Widget _buildListaVuota() {
     const messaggio = 'Nessun risultato trovato';
 
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: ConstrainedBox(
+    return LayoutBuilder( //widget per gestire la dimensione della schermata
+      builder: (context, constraints) => SingleChildScrollView( //widget per gestire lo scroll della lista
+        physics: const AlwaysScrollableScrollPhysics(), //non scrolla automaticamente
+        child: ConstrainedBox( //widget per gestire la dimensione della schermata
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Center(
             child: Padding(
@@ -598,6 +601,7 @@ class _HeaderCerca extends StatelessWidget {
     required this.onFiltriTap,
   });
 
+  //widget di costruzione dell'header verde con titolo, sottotitolo e barra di ricerca
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -697,6 +701,7 @@ class _ChipRapido extends StatelessWidget {
     required this.onTap,
   });
 
+  //widget di costruzione del singolo chip dei filtri rapidi
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -769,6 +774,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
     });
   }
 
+  //WIDGET "FILTRI AVANZATI"
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -810,7 +816,7 @@ class _FiltriAvanzatiSheetState extends State<_FiltriAvanzatiSheet> {
                 ),
               ),
               TextButton(
-                onPressed: _reset,
+                onPressed: _reset, //pulsante di RESET
                 child: const Text(
                   'Reset',
                   style: TextStyle(
@@ -1045,6 +1051,7 @@ class _ToggleTipoStazione extends StatelessWidget {
     required this.onTap,
   });
 
+  //WIDGET DEL TOGGLE BENZINAI/EV
   @override
   Widget build(BuildContext context) {
     return GestureDetector(

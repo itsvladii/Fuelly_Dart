@@ -28,7 +28,7 @@ class _ProfiloActivityState extends State<ProfiloActivity> {
       //torno alla splash (MyApp), che ricarica posizione + stazioni e,
       //non trovando più una sessione attiva, porta al login.
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MyApp()),
+        MaterialPageRoute(builder: (_) => const MyApp()),//torna alla login
         (route) => false,
       );
     } catch (_) {

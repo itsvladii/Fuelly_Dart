@@ -168,7 +168,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: GestureDetector(
+          child: GestureDetector(//quando clicco su una stazione, passo alla schermata di dettaglio
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => DettagliBenzinaio(
@@ -178,7 +178,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
               ),
             ),
             //creo la cardStazione
-            child: CardStazione(
+            child: CardStazione( //visualizzo le informazioni
               titolo: s.bandiera ?? 'Stazione',
               indirizzo: subtitle,
               prezzoPrimario: s.prezzoBenzina != null
@@ -237,7 +237,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => DettagliColonninaEV(
+                builder: (_) => DettagliColonninaEV( //passo alla schermata di dettaglio
                   station: s,
                   userLocation: widget.userLocation,
                 ),
@@ -260,7 +260,7 @@ class _SalvatiActivityState extends State<SalvatiActivity> {
 
   //vista mostrata quando la lista (benzinai o colonnine) è vuota
   Widget _buildListaVuota(String message) {
-    return LayoutBuilder(
+    return LayoutBuilder(//layout dinamico in base alla larghezza dello schermo
       builder: (context, constraints) => SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: ConstrainedBox(
@@ -295,7 +295,7 @@ class _HeaderSalvati extends StatelessWidget {
     required this.onTabSelected,
   });
 
-  //metodo principale di costruzione dell'UI
+  //SCHERMATA PRINCIPALE
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -334,7 +334,7 @@ class _HeaderSalvati extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          //TOGGLE BENZINAI / EV
+          //TOGGLE BENZINAI / EV (PULSANTI PER FILTRARE LE LISTE DEI SALVATI)
           Row(
             children: [
               Expanded(

@@ -18,11 +18,8 @@ String formattaDistanza(double meters) {
 }
 
 /// Metodo che gestisce l'apertura di Google Maps con le indicazioni per le coordinate date.
-Future<void> apriDirezioniGoogleMaps(
-  BuildContext context,
-  double lat,
-  double lon,
-) async {
+Future<void> apriDirezioniGoogleMaps(BuildContext context, double lat, double lon,) async
+{
   //url di Maps
   final uri = Uri.parse(
     'https://www.google.com/maps/dir/?api=1&destination=$lat,$lon',

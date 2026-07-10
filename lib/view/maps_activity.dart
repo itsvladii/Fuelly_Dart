@@ -592,7 +592,7 @@ class _MapSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
+    return Positioned( //positioned è un widget che permette di posizionare un widget in una posizione specifica
       top: 50, // Sotto la status bar
       left: 16,
       right: 16,
@@ -710,7 +710,7 @@ class _SearchAreaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPositioned(
+    return AnimatedPositioned(//animatedpositioned è un widget che permette di animarsi un widget
       //pulsante "cerca in questa area"
       duration: const Duration(
         milliseconds: 250,
