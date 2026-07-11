@@ -22,7 +22,7 @@ class BenzinaioRepository {
 
     //converto l'output della funzione RPC in una lista di oggetti
     final List<dynamic> data = response as List<dynamic>;
-    //restituisco la lista di oggetti GasStation creati a partire dai dati ottenuti dal database
+    //restituisco la lista di oggetti Benzinaio creati a partire dai dati ottenuti dal database
     return data
         .map((e) => Benzinaio.fromMap(e as Map<String, dynamic>))
         .toList();

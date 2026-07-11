@@ -22,7 +22,7 @@ class ColonninaEVRepository {
 
     //converto l'output della funzione RPC in una lista di oggetti
     final List<dynamic> data = response as List<dynamic>;
-    //restituisco la lista di oggetti EvStation creati a partire dai dati ottenuti dal database
+    //restituisco la lista di oggetti ColonninaEV creati a partire dai dati ottenuti dal database
     return data
         .map((e) => ColonninaEV.fromMap(e as Map<String, dynamic>))
         .toList();

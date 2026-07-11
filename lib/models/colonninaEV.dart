@@ -15,9 +15,9 @@ class ConnettoreEV {
     this.quantita,
   });
 
-  //factory per creare un oggetto EvConnector a partire da una mappa di dati (serializzazione)
+  //factory per creare un oggetto ConnettoreEV a partire da una mappa di dati (serializzazione)
   factory ConnettoreEV.fromMap(Map<String, dynamic> map) {
-    //restituisco un oggetto EvConnector creato a partire dai dati presenti nella mappa
+    //restituisco un oggetto ConnettoreEV creato a partire dai dati presenti nella mappa
     return ConnettoreEV(
       tipo: map['tipo'] as String?,
       potenzaKw: map['potenza'] != null
@@ -73,18 +73,18 @@ class ColonninaEV {
     this.connettori = const [],
   });
 
-  //factory per creare un oggetto EvStation a partire da una mappa di dati (serializzazione)
+  //factory per creare un oggetto ColonninaEV a partire da una mappa di dati (serializzazione)
   factory ColonninaEV.fromMap(Map<String, dynamic> map) {
     final rawConnettori =
         map['connettori']; //estraggo i dati dei connettori dalla mappa
-    //creo una lista di oggetti EvConnector a partire dai dati dei connettori presenti nella mappa, se ci sono
+    //creo una lista di oggetti ConnettoreEV a partire dai dati dei connettori presenti nella mappa, se ci sono
     final List<ConnettoreEV> connettoriList = rawConnettori != null
         ? (rawConnettori as List<dynamic>)
               .map((c) => ConnettoreEV.fromMap(c as Map<String, dynamic>))
               .toList()
         : [];
 
-    //restituisco un oggetto EvStation creato a partire dai dati presenti nella mappa
+    //restituisco un oggetto ColonninaEV creato a partire dai dati presenti nella mappa
     return ColonninaEV(
       ocmId: map['ocm_id'] as int,
       nome: map['nome'] as String?,

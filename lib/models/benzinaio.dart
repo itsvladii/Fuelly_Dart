@@ -14,7 +14,7 @@ class PrezzoCarburante {
     this.dtComu,
   });
 
-  //factory per creare un oggetto GasPrice a partire da una mappa di dati (serializzazione)
+  //factory per creare un oggetto PrezzoCarburante a partire da una mappa di dati (serializzazione)
   factory PrezzoCarburante.fromMap(Map<String, dynamic> map) {
     //il campo isSelf arriva dal DB come testo ('1' per self-service, '0' per servito),
     //quindi lo interpreto in modo permissivo per evitare problemi di formato
@@ -98,7 +98,7 @@ class InfoBenzinaio {
     this.descEstesa,
   });
 
-  //factory per creare un oggetto GasStationInfo a partire da una mappa di dati (serializzazione)
+  //factory per creare un oggetto InfoBenzinaio a partire da una mappa di dati (serializzazione)
   factory InfoBenzinaio.fromMap(Map<String, dynamic> map) {
     return InfoBenzinaio(
       id: map['id'] as String?,
@@ -159,11 +159,11 @@ class Benzinaio {
     this.prezzoGpl,
   });
 
-  //factory per creare un oggetto GasStation a partire da una mappa di dati (serializzazione)
+  //factory per creare un oggetto Benzinaio a partire da una mappa di dati (serializzazione)
   //in parametro gli passo una mappa di tipo Map<String, dynamic>, che rappresenta a tutti gli effetti
   //le coppie chiave-valore all'interno di un output JSON ottenuto da Supabase
   factory Benzinaio.fromMap(Map<String, dynamic> map) {
-    //restituisco un oggetto GasStation creato a partire dai dati presenti nella mappa
+    //restituisco un oggetto Benzinaio creato a partire dai dati presenti nella mappa
     return Benzinaio(
       idImpianto: map['idImpianto'] as int,
       gestore: map['Gestore'] as String?,
